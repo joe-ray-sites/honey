@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+/* Before first paint: Colorblind Mode, the once-a-day splash, and the desktop rail. */
+(function () {
+  try {
+    var root = document.documentElement, d = new Date(), today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    if (localStorage.getItem('honey-mono') === '1') root.setAttribute('data-mono', '1');
+    if (localStorage.getItem('honey-splash-date') !== today) root.classList.add('hny-splash');
+    if (window.matchMedia && window.matchMedia('(min-width: 744px) and (min-height: 500px)').matches && window.innerWidth >= 1024) {
+      var rp = localStorage.getItem('honey-rail');
+      if (rp === '1' || (rp === null && window.innerWidth >= 1200 && window.innerWidth > window.innerHeight)) root.classList.add('hny-rail-open');
+    }
+  } catch (e) {}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Honey</title>
+<meta name="description" content="Scripture readings and songs, recorded by Honey.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500;600&family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#53251F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Honey">
+<style>
+:root {
+  --font-mono: 'Source Code Pro', ui-monospace, Menlo, monospace;
+  --font-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+}
+/* ── Colours. The five honeys are sampled from Joe's palette picture: #CB9749 #C17E40 #88421B #53251F #351716.
+   Everything else is a tint or shade of those. Run tools/contrast.py after changing any of them. ── */
+:root {
+  --md-sys-color-primary: #88421B;
+  --md-sys-color-on-primary: #FFF6E3;
+  --md-sys-color-primary-container: #F2D9AC;
+  --md-sys-color-secondary: #80490F;
+  --md-sys-color-background: #F6E6C6;
+  --md-sys-color-on-background: #351716;
+  --md-sys-color-surface: #FFF9EB;
+  --md-sys-color-surface-variant: #F2DFB9;
+  --md-sys-color-surface-container: #FBEFD6;
+  --md-sys-color-on-surface: #351716;
+  --md-sys-color-on-surface-variant: #6A4632;
+  --md-sys-color-outline: #9A7450;
+  --md-sys-color-outline-variant: #E6CD9F;
+  --md-sys-color-error: #A3230F;
+  --hny-ink: #351716;
+  --hny-deep: #88421B;
+  --hny-amber: #C17E40;
+  --hny-gold: #CB9749;
+  --hny-gold-on: #351716;
+  --hny-chrome: #53251F;
+  --hny-on-chrome: #FFF6E3;
+  --hny-chrome-muted: #D9B48F;
+  --hny-chrome-accent: #F0BE6C;
+  --hny-chrome-indicator: #7A3A1F;
+  --hny-stage: #351716;
+  --hny-stage-dim: #B98D6F;
+  --hny-cream: #FFF6E3;
+  --md-sys-elevation-1: 0 1px 3px rgba(83,37,31,0.14), 0 1px 2px rgba(83,37,31,0.08);
+  --md-sys-elevation-2: 0 3px 6px rgba(83,37,31,0.14), 0 2px 4px rgba(83,37,31,0.08);
+  --md-sys-elevation-3: 0 6px 14px rgba(83,37,31,0.16), 0 4px 8px rgba(83,37,31,0.08);
+}
+/* @/tokens */
+
+/* ── base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-sans); background: var(--hny-chrome); color: var(--md-sys-color-on-background); min-height: 100dvh; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
+img { max-width: 100%; height: auto; display: block; }
+button { font-family: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+a { color: var(--md-sys-color-primary); }
+input, select, textarea { font-family: inherit; font-size: 16px; color: inherit; }
+.material-symbols-rounded { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; font-size: 24px; line-height: 1; flex-shrink: 0; -webkit-user-select: none; user-select: none; }
+.content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); background: var(--md-sys-color-background); min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px)); transition: background 0.3s; }
+.section { display: none; }
+.section.active { display: block; animation: hnyFadeIn 0.25s ease; }
+@keyframes hnyFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.section-inner { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+.card { background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); border-radius: 16px; box-shadow: var(--md-sys-elevation-1); overflow: hidden; transition: background 0.3s, box-shadow 0.3s, transform 0.2s; }
+.card:active { transform: translateY(-2px); box-shadow: var(--md-sys-elevation-3); }
+@media (hover: hover) {
+  .card:hover { transform: translateY(-2px); box-shadow: var(--md-sys-elevation-3); }
+}
+.card-body { padding: 16px; }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--md-sys-color-primary); }
+.eyebrow--rule { display: flex; align-items: center; gap: 10px; padding: 20px 16px 8px; }
+.eyebrow--rule::before { content: ""; width: 22px; height: 1px; background: currentColor; flex-shrink: 0; }
+.eyebrow--rule::after { content: ""; flex: 1; height: 1px; background: var(--md-sys-color-outline-variant); }
+.display { font-family: var(--font-serif); font-size: clamp(26px, 7.6vw, 34px); line-height: 1.18; font-weight: 600; letter-spacing: -0.005em; color: var(--md-sys-color-on-surface); margin: 0 0 16px; }
+.lead { font-family: var(--font-sans); font-size: 16px; line-height: 1.65; color: var(--md-sys-color-on-surface-variant); margin: 0 0 20px; max-width: 60ch; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 12px 22px; border-radius: 30px; font-family: var(--font-mono); font-size: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); cursor: pointer; text-decoration: none; box-shadow: var(--md-sys-elevation-2); transition: transform 0.2s, box-shadow 0.2s, background 0.2s, color 0.2s; -webkit-tap-highlight-color: transparent; }
+.btn .material-symbols-rounded { font-size: 18px; transition: transform 0.2s; }
+.btn:active { transform: scale(0.97); }
+.btn:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+@media (hover: hover) {
+  .btn:hover .material-symbols-rounded:last-child { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section.active { animation: none; }
+  .card, .btn { transition: none; }
+}
+
+/* ── chrome ── */
+.top-app-bar { position: sticky; top: 0; z-index: 100; background: var(--hny-chrome); color: var(--hny-on-chrome); box-shadow: var(--md-sys-elevation-2); height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 8px 0 16px; display: flex; align-items: center; gap: 8px; transition: background 0.3s, color 0.3s; }
+.app-mark-btn { background: none; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; margin-left: -4px; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.app-mark-btn:focus-visible { outline: 2px solid var(--hny-chrome-accent); outline-offset: -2px; }
+.app-mark { width: 46px; height: 46px; flex-shrink: 0; color: var(--hny-gold); display: block; fill: currentColor; }
+.top-app-bar .app-title { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; line-height: 1.12; letter-spacing: 0.005em; font-family: var(--font-sans); }
+.app-title-a, .app-title-b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-title-a { font-weight: 700; color: var(--hny-on-chrome); }
+.app-title-b { font-weight: 400; color: var(--hny-chrome-muted); }
+.icon-btn { width: 48px; height: 48px; min-width: 44px; min-height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-on-surface-variant); transition: background 0.2s, color 0.2s; flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+.icon-btn:active { background: rgba(128,128,128,0.18); }
+@media (hover: hover) {
+  .icon-btn:hover { background: rgba(128,128,128,0.12); }
+}
+.icon-btn:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.icon-btn .material-symbols-rounded { font-size: 24px; }
+.top-app-bar .icon-btn { color: var(--hny-on-chrome); }
+.top-app-bar .icon-btn:focus-visible { outline-color: var(--hny-chrome-accent); }
+@keyframes hnyMenuDrop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.header-menu { position: fixed; top: calc(56px + env(safe-area-inset-top, 0px) + 6px); right: 8px; width: min(260px, calc(100vw - 16px)); z-index: 1200; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); border: 1px solid var(--md-sys-color-outline-variant); border-radius: 16px; box-shadow: var(--md-sys-elevation-3); padding: 6px; display: none; animation: hnyMenuDrop 0.18s ease; }
+.header-menu.open { display: block; }
+.header-menu-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 12px 14px; border-radius: 12px; border: none; background: transparent; color: var(--md-sys-color-on-surface); font-family: var(--font-sans); font-size: 16px; font-weight: 500; line-height: 1.3; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+.header-menu-item .material-symbols-rounded { font-size: 22px; color: var(--md-sys-color-primary); flex-shrink: 0; }
+.header-menu-item .header-menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-menu-item:active { background: var(--md-sys-color-surface-variant); }
+@media (hover: hover) {
+  .header-menu-item:hover { background: var(--md-sys-color-surface-variant); }
+}
+.header-menu-item:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; background: var(--hny-chrome); box-shadow: 0 -1px 0 rgba(0,0,0,0.14); display: flex; height: calc(80px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); transition: background 0.3s; }
+.nav-tab { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px 0 16px; color: var(--hny-chrome-muted); transition: color 0.2s; -webkit-tap-highlight-color: transparent; position: relative; }
+.nav-tab:focus-visible { outline: 2px solid var(--hny-chrome-accent); outline-offset: -4px; border-radius: 12px; }
+.nav-tab .nav-indicator { position: absolute; top: 12px; width: 64px; height: 32px; border-radius: 16px; background: transparent; transition: background 0.2s; }
+.nav-tab.active .nav-indicator, .nav-tab[aria-current="page"] .nav-indicator { background: var(--hny-chrome-indicator); }
+.nav-tab .material-symbols-rounded, .nav-tab .nav-icon { width: 24px; height: 24px; font-size: 24px; line-height: 1; display: block; fill: currentColor; color: inherit; position: relative; z-index: 1; flex-shrink: 0; transition: color 0.2s; }
+.nav-tab .nav-label { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.5px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-tab.active, .nav-tab[aria-current="page"] { color: var(--hny-chrome-accent); }
+.nav-tab.active .material-symbols-rounded, .nav-tab.active .nav-icon, .nav-tab[aria-current="page"] .material-symbols-rounded, .nav-tab[aria-current="page"] .nav-icon { color: var(--hny-chrome-accent); }
+.nav-tab--feature .nav-indicator { display: none; }
+.nav-tab--feature .material-symbols-rounded, .nav-tab--feature .nav-icon { width: 58px; height: 58px; border-radius: 50%; margin: -17px 0; transform: translateY(-20px); background: var(--hny-gold); color: var(--hny-gold-on); box-shadow: 0 8px 18px -6px rgba(0,0,0,0.45), 0 0 0 6px var(--hny-chrome); transition: background 0.2s, color 0.2s, box-shadow 0.3s, transform 0.12s; z-index: 3; }
+.nav-tab--feature .material-symbols-rounded { display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.nav-tab--feature .nav-icon { display: block; padding: 14px; }
+.nav-tab--feature:active .material-symbols-rounded, .nav-tab--feature:active .nav-icon { transform: translateY(-20px) scale(0.94); }
+.nav-tab--feature.active .material-symbols-rounded, .nav-tab--feature.active .nav-icon, .nav-tab--feature[aria-current="page"] .material-symbols-rounded, .nav-tab--feature[aria-current="page"] .nav-icon { background: var(--hny-gold); color: var(--hny-gold-on); box-shadow: 0 8px 18px -6px rgba(0,0,0,0.45), 0 0 0 6px var(--hny-chrome), 0 0 0 8px var(--hny-chrome-accent); }
+.nav-tab--feature.active:active .material-symbols-rounded, .nav-tab--feature.active:active .nav-icon { transform: translateY(-20px) scale(0.94); }
+@media (prefers-reduced-motion: reduce) {
+  .top-app-bar, .bottom-nav, .header-menu, .icon-btn, .nav-tab, .nav-tab .nav-indicator, .nav-tab .material-symbols-rounded, .nav-tab .nav-icon { transition: none; animation: none; }
+}
+
+/* ── sheet ── */
+.hny-sheet-overlay { position: fixed; inset: 0; z-index: 1050; background: rgba(0,0,0,0.6); display: none; align-items: flex-end; justify-content: center; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.hny-sheet-overlay.open { display: flex; animation: hnySheetFade 0.22s ease; }
+.hny-sheet { position: relative; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); border-radius: 28px 28px 0 0; width: 100%; max-width: 640px; height: min(92dvh, 100%); display: flex; flex-direction: column; box-shadow: 0 -4px 32px rgba(0,0,0,0.35); outline: none; }
+.hny-sheet-overlay.open .hny-sheet { animation: hnySheetUp 0.28s cubic-bezier(0.22,1,0.36,1); }
+.hny-sheet--auto { height: auto; max-height: min(92dvh, 100%); }
+.hny-sheet-drag { width: 36px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline-variant); margin: 12px auto 4px; flex-shrink: 0; }
+.hny-sheet-header { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); flex-shrink: 0; }
+.hny-sheet-drag, .hny-sheet-header { touch-action: none; -webkit-user-select: none; user-select: none; }
+.hny-sheet-drag { cursor: grab; }
+.hny-sheet-icon { color: var(--md-sys-color-primary); font-size: 20px; flex-shrink: 0; }
+.hny-sheet-title { font-family: var(--font-sans); font-size: 16px; font-weight: 600; flex: 1; min-width: 0; color: var(--md-sys-color-on-surface); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hny-sheet-header .icon-btn { margin-left: auto; color: var(--md-sys-color-on-surface-variant); }
+.hny-sheet-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; padding: 16px 18px calc(24px + env(safe-area-inset-bottom, 0px)); font-family: var(--font-sans); font-size: 16px; line-height: 1.6; color: var(--md-sys-color-on-surface); }
+.hny-sheet-body .reading { font-family: var(--font-serif); font-size: 17px; line-height: 1.7; }
+.hny-sheet-overlay.closing { animation: hnySheetFadeOut 0.22s ease forwards; pointer-events: none; }
+.hny-sheet-overlay.closing .hny-sheet { animation: hnySheetDown 0.22s ease forwards; }
+@keyframes hnySheetFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hnySheetFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes hnySheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes hnySheetDown { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .hny-sheet-overlay.open, .hny-sheet-overlay.open .hny-sheet, .hny-sheet-overlay.closing, .hny-sheet-overlay.closing .hny-sheet { animation: none; }
+}
+
+/* ── overlay ── */
+.splash { display: none; position: fixed; inset: 0; z-index: 5000; flex-direction: column; align-items: center; justify-content: center; gap: 30px; background: radial-gradient(120% 90% at 50% 38%, var(--hny-deep) 0%, var(--hny-ink) 72%); color: var(--hny-gold); transition: opacity 0.7s ease; }
+html.hny-splash #splash { display: flex; }
+
+/* ── splash ── */
+.splash.hide { opacity: 0; pointer-events: none; }
+.splash-stage { position: relative; width: 184px; height: 184px; display: flex; align-items: center; justify-content: center; }
+.splash-mark { position: relative; z-index: 2; width: 184px; height: 184px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 5.5; stroke-linejoin: miter; stroke-linecap: butt; opacity: 0; transform: scale(0.6); }
+.splash.run .splash-mark, .splash.still .splash-mark { animation: spEnter 0.6s ease-out forwards; }
+@keyframes spEnter { to { opacity: 1; transform: scale(1); } }
+.splash.burst .splash-mark { animation: spGlow 0.7s ease-in forwards; }
+@keyframes spGlow { from { opacity: 1; transform: scale(1); filter: none; } to { opacity: 1; transform: scale(1.18); filter: brightness(2.2) drop-shadow(0 0 24px rgba(255, 240, 200, 0.95)); } }
+.splash-bloom { position: absolute; left: 50%; top: 50%; width: 40vmax; height: 40vmax; margin: -20vmax 0 0 -20vmax; border-radius: 50%; background: radial-gradient(circle, var(--hny-cream) 0%, var(--hny-cream) 55%, var(--hny-gold) 78%, transparent 100%); transform: scale(0); opacity: 0; pointer-events: none; z-index: 1; filter: blur(4px); }
+.splash.burst .splash-bloom { animation: spBloom 0.75s cubic-bezier(0.4, 0, 1, 1) forwards; }
+@keyframes spBloom { 0% { transform: scale(0.1); opacity: 0; } 15% { opacity: 0.7; } 100% { transform: scale(7); opacity: 1; } }
+.splash-title { position: relative; z-index: 2; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--hny-on-chrome); opacity: 0; }
+.splash.run .splash-title, .splash.still .splash-title { animation: spFadeUp 1s ease 0.5s both; }
+@keyframes spFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.splash.burst .splash-title { opacity: 0; transition: opacity 0.3s; }
+@media (prefers-reduced-motion: reduce) {
+  .splash-mark, .splash-title, .splash-bloom { animation: none !important; }
+  .splash.still .splash-mark { opacity: 1; transform: none; }
+  .splash.still .splash-title { opacity: 1; }
+}
+
+/* ── page ── */
+.page-overlay { position: fixed; inset: 0; z-index: 320; background: var(--md-sys-color-background); color: var(--md-sys-color-on-background); display: flex; flex-direction: column; transform: translateX(100%); visibility: hidden; transition: transform 0.34s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.34s; }
+.page-overlay.open { transform: translateX(0); visibility: visible; transition: transform 0.34s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s; }
+.page-app-bar { display: flex; align-items: center; gap: 4px; flex-shrink: 0; min-height: calc(56px + env(safe-area-inset-top, 0px)); padding: 4px 12px 4px 4px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); background: var(--hny-chrome); color: var(--hny-on-chrome); box-shadow: var(--md-sys-elevation-2); transition: background 0.3s, color 0.3s; }
+.page-app-bar .icon-btn { color: var(--hny-on-chrome); }
+.page-app-bar .icon-btn:focus-visible { outline: 2px solid var(--hny-on-chrome); outline-offset: -2px; }
+.page-app-bar-title { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hny-on-chrome); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page-inner { max-width: 720px; margin: 0 auto; }
+.guide-eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--md-sys-color-primary); margin-bottom: 12px; }
+.guide-display { font-family: var(--font-serif); font-size: clamp(26px, 7.6vw, 34px); line-height: 1.18; font-weight: 600; letter-spacing: -0.005em; color: var(--md-sys-color-on-surface); margin: 0 0 24px; }
+.guide-lead { font-family: var(--font-serif); font-size: 17px; line-height: 1.68; color: var(--md-sys-color-on-surface); margin: 0 0 30px; }
+@media (prefers-reduced-motion: reduce) {
+  .page-overlay { transition: none; }
+  .page-app-bar { transition: none; }
+}
+
+/* ── home ── */
+.header-actions { display: flex; align-items: center; flex-shrink: 0; }
+.home-hero { position: relative; min-height: 64dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--hny-chrome); color: var(--hny-on-chrome); }
+.home-hero-bg { position: absolute; inset: 0; z-index: 0; }
+.home-hero-bg::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--hny-deep); opacity: 0.32; mix-blend-mode: multiply; transition: background 0.3s; }
+.home-hero-bg::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0.06) 32%, rgba(0,0,0,0.80) 100%); }
+.home-hero-content { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px 28px; }
+.hero-mark { position: absolute; top: 20px; right: 16px; width: min(46vw, 220px); height: min(46vw, 220px); color: var(--hny-on-chrome); fill: currentColor; opacity: 0.14; pointer-events: none; }
+.hero-eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.28em; text-transform: uppercase; color: var(--hny-chrome-accent); display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.hero-eyebrow::before { content: ""; width: 36px; height: 1px; background: currentColor; flex-shrink: 0; }
+.hero-h1 { font-family: var(--font-serif); font-size: clamp(32px, 9.4vw, 52px); line-height: 1.06; font-weight: 700; letter-spacing: -0.012em; color: var(--hny-on-chrome); margin: 0 0 14px; text-wrap: balance; }
+.hero-lead { font-family: var(--font-sans); font-size: 16px; line-height: 1.55; color: var(--hny-on-chrome); opacity: 0.86; max-width: 46ch; margin: 0; }
+.home-walk { max-width: 640px; margin: 0 auto; padding-top: 6px; }
+.walk-list { display: grid; gap: 12px; padding: 0 16px; }
+.walk-card { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 14px; padding: 18px 16px 16px; }
+.walk-icon { grid-column: 1; grid-row: 1 / span 2; width: 24px; height: 24px; font-size: 24px; line-height: 1; display: block; color: var(--md-sys-color-primary); fill: currentColor; margin-top: 1px; }
+.walk-step { grid-column: 2; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.2em; line-height: 1.2; color: var(--md-sys-color-secondary); margin: 0 0 6px; }
+.walk-title { grid-column: 2; font-family: var(--font-serif); font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -0.005em; color: var(--md-sys-color-on-surface); margin: 0 0 6px; }
+.walk-desc { grid-column: 2; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin: 0 0 14px; }
+.walk-card .btn { grid-column: 2; justify-self: start; }
+.section-inner--pad { padding-top: 20px; }
+
+/* ── listen ── */
+.listen-head { padding: 0 2px 14px; }
+.listen-head .display { margin-bottom: 6px; }
+.listen-head .lead { margin: 0; }
+.book-picker { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 4px 2px 12px; margin: 0 -2px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; touch-action: pan-x; scrollbar-width: none; }
+.book-picker::-webkit-scrollbar { display: none; }
+.book-tile { flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; width: 122px; min-height: 96px; padding: 10px 12px 11px; border-radius: 14px; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); border: 1.5px solid var(--md-sys-color-outline-variant); box-shadow: var(--md-sys-elevation-1); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.1s; }
+.book-tile:active { transform: scale(0.98); }
+.book-tile:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.book-tile[aria-pressed="true"] { background: var(--hny-chrome); color: var(--hny-on-chrome); border-color: var(--hny-chrome-accent); box-shadow: var(--md-sys-elevation-2); }
+.book-tile-num { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--md-sys-color-secondary); }
+.book-tile[aria-pressed="true"] .book-tile-num { color: var(--hny-chrome-accent); }
+.book-tile-title { font-family: var(--font-serif); font-size: 15px; line-height: 1.2; font-weight: 600; margin-top: 6px; }
+.book-tile-meta { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; margin-top: auto; padding-top: 8px; color: var(--md-sys-color-on-surface-variant); }
+.book-tile[aria-pressed="true"] .book-tile-meta { color: var(--hny-chrome-muted); }
+.listen-player { position: sticky; top: calc(56px + env(safe-area-inset-top, 0px) + 8px); z-index: 20; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); border: 1.5px solid var(--md-sys-color-primary); border-radius: 18px; padding: 11px 16px 12px; box-shadow: 0 12px 30px -8px rgba(0,0,0,0.32); margin-bottom: 14px; }
+.listen-player.idle { border-color: var(--md-sys-color-outline-variant); box-shadow: var(--md-sys-elevation-1); }
+.lnp-eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 6px; padding-right: 68px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lnp-eyebrow .material-symbols-rounded { font-size: 16px; flex-shrink: 0; }
+.lnp-title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.25; margin: 3px 0 8px; padding-right: 68px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lnp-note { display: none; font-family: var(--font-sans); font-size: 13px; line-height: 1.4; color: var(--md-sys-color-error); margin: 8px 0 0; }
+.listen-player.has-error .lnp-note { display: block; }
+.audio-controls { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.ap-jump, .ap-skip { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; background: none; border: none; color: var(--md-sys-color-on-surface-variant); -webkit-tap-highlight-color: transparent; transition: background 0.2s; }
+.ap-jump:active, .ap-skip:active { background: var(--md-sys-color-surface-container); }
+.ap-jump .material-symbols-rounded { font-size: 28px; }
+.ap-skip .material-symbols-rounded { font-size: 26px; }
+.ap-skip[disabled] { opacity: 0.35; pointer-events: none; }
+.play-btn { width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0; margin: 0 6px; display: flex; align-items: center; justify-content: center; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border: none; cursor: pointer; box-shadow: var(--md-sys-elevation-2); -webkit-tap-highlight-color: transparent; transition: background 0.2s, transform 0.1s; }
+.play-btn:active { transform: scale(0.95); }
+.play-btn:focus-visible, .ap-jump:focus-visible, .ap-skip:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.play-btn .material-symbols-rounded { font-size: 28px; }
+.play-btn.loading .material-symbols-rounded { animation: hnySpin 0.9s linear infinite; }
+@keyframes hnySpin { to { transform: rotate(360deg); } }
+.audio-progress-wrap { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.progress-bar-track { position: relative; width: 100%; height: 12px; border-radius: 8px; background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); cursor: pointer; touch-action: none; margin: 6px 0 4px; }
+.progress-bar-track:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 3px; }
+.progress-bar-fill { position: relative; height: 100%; width: 0%; border-radius: 8px; background: var(--md-sys-color-primary); transition: width 0.5s linear; pointer-events: none; }
+.progress-bar-fill::after { content: ''; position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; border-radius: 50%; transform: translateY(-50%); background: var(--md-sys-color-surface); border: 2px solid var(--md-sys-color-primary); box-shadow: var(--md-sys-elevation-1); }
+.progress-bar-track.seeking .progress-bar-fill { transition: none; }
+.time-display { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--md-sys-color-on-surface-variant); }
+.speed-menu { position: relative; }
+.speed-toggle { display: inline-flex; align-items: center; gap: 1px; min-height: 30px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 5px 5px 5px 11px; border-radius: 15px; cursor: pointer; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border: none; -webkit-tap-highlight-color: transparent; }
+.speed-toggle:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.speed-toggle .speed-caret { font-size: 16px; transition: transform 0.18s ease; }
+.speed-menu.open .speed-toggle .speed-caret { transform: rotate(180deg); }
+.speed-pop { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; flex-direction: column; gap: 2px; padding: 5px; min-width: 84px; background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-outline-variant); border-radius: 12px; box-shadow: var(--md-sys-elevation-3); }
+.speed-menu.open .speed-pop { display: flex; }
+.speed-opt { font-family: var(--font-mono); font-size: 16px; font-weight: 600; text-align: center; min-height: 40px; padding: 8px 12px; border-radius: 8px; cursor: pointer; background: transparent; color: var(--md-sys-color-on-surface); border: none; -webkit-tap-highlight-color: transparent; }
+.speed-opt:active { background: var(--md-sys-color-surface-container); }
+.speed-opt.active { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.listen-card { position: relative; z-index: 1; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); border-radius: 16px; box-shadow: var(--md-sys-elevation-1); overflow: hidden; }
+.listen-card-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 16px 18px 10px; }
+.listen-book-title { font-family: var(--font-serif); font-size: 20px; font-weight: 600; line-height: 1.2; margin: 4px 0 0; }
+.listen-count { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; padding-bottom: 3px; }
+.listen-tracks { display: flex; flex-direction: column; gap: 8px; padding: 6px 12px 14px; }
+.listen-track-btn { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px 8px 10px; border-radius: 14px; text-align: left; cursor: pointer; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); border: 1.5px solid transparent; -webkit-tap-highlight-color: transparent; transition: background 0.2s, border-color 0.2s, transform 0.1s; }
+.listen-track-btn:active { transform: scale(0.99); }
+.listen-track-btn:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.listen-track-btn.is-current { border-color: var(--md-sys-color-primary); }
+.listen-track-btn.is-playing { background: var(--md-sys-color-primary-container); }
+.ltb-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; z-index: 0; pointer-events: none; background: var(--md-sys-color-primary-container); transition: width 0.35s ease; }
+.ltb-icon { position: relative; z-index: 1; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: var(--md-sys-elevation-1); }
+.ltb-icon .material-symbols-rounded { font-size: 22px; }
+.listen-track-btn.is-done .ltb-icon { background: var(--md-sys-color-surface); color: var(--md-sys-color-primary); border: 1.5px solid var(--md-sys-color-primary); box-shadow: none; }
+.ltb-text { position: relative; z-index: 1; flex: 1; min-width: 0; }
+.ltb-num { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--md-sys-color-secondary); display: block; }
+.ltb-title { font-family: var(--font-serif); font-size: 16px; font-weight: 600; line-height: 1.25; display: block; margin-top: 1px; }
+.ltb-sub { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--md-sys-color-on-surface-variant); display: block; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── words ── */
+.lnp-tools { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 4px; }
+.lnp-words-btn { display: none; position: relative; width: 40px; height: 40px; margin: -5px -2px; padding: 0; border-radius: 50%; border: 0; background: none; align-items: center; justify-content: center; color: var(--md-sys-color-primary); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.2s; }
+.listen-player.has-words .lnp-words-btn, html.hny-words-open .lnp-words-btn { display: inline-flex; }
+.listen-player.has-words .lnp-eyebrow, .listen-player.has-words .lnp-title { padding-right: 112px; }
+.lnp-words-btn:active { background: var(--md-sys-color-surface-container); }
+.lnp-words-btn:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.lnp-words-icon { width: 26px; height: 26px; display: block; }
+.lnp-words-btn .wi-on, .lnp-words-btn[aria-pressed="true"] .wi-off { display: none; }
+.lnp-words-btn[aria-pressed="true"] .wi-on { display: block; }
+.lnp-words { display: none; }
+html.hny-words-open, html.hny-words-open body { overflow: hidden; }
+html.hny-words-open #section-listen .listen-head, html.hny-words-open #listenColls, html.hny-words-open #section-listen .listen-card { display: none; }
+html.hny-words-open .listen-player { display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.18) 100%), var(--hny-stage); color: var(--hny-on-chrome); animation: hnyWordsIn 0.24s ease both; }
+@keyframes hnyWordsIn { from { opacity: 0; } to { opacity: 1; } }
+html.hny-words-open .lnp-main { flex: none; padding: 8px 12px 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+html.hny-words-open .lnp-eyebrow, html.hny-words-open .lnp-title { display: none; }
+html.hny-words-open .lnp-note { color: var(--hny-on-chrome); margin: 4px 0 2px; }
+html.hny-words-open .audio-controls { gap: 2px; }
+html.hny-words-open .ap-jump, html.hny-words-open .ap-skip { width: 40px; height: 40px; color: var(--hny-on-chrome); }
+html.hny-words-open .ap-jump:active, html.hny-words-open .ap-skip:active, html.hny-words-open .lnp-words-btn:active { background: rgba(255,255,255,0.12); }
+html.hny-words-open .ap-jump .material-symbols-rounded { font-size: 24px; }
+html.hny-words-open .ap-skip .material-symbols-rounded { font-size: 22px; }
+html.hny-words-open .play-btn { width: 44px; height: 44px; margin: 0 4px; background: var(--hny-gold); color: var(--hny-gold-on); }
+html.hny-words-open .play-btn .material-symbols-rounded { font-size: 26px; }
+html.hny-words-open .play-btn:focus-visible, html.hny-words-open .ap-jump:focus-visible, html.hny-words-open .ap-skip:focus-visible, html.hny-words-open .lnp-words-btn:focus-visible, html.hny-words-open .speed-toggle:focus-visible, html.hny-words-open .progress-bar-track:focus-visible { outline-color: var(--hny-on-chrome); }
+html.hny-words-open .audio-progress-wrap { position: relative; margin-top: 2px; }
+html.hny-words-open .progress-bar-track { width: auto; height: 8px; margin: 6px 52px; background: rgba(255,255,255,0.16); border-color: transparent; }
+html.hny-words-open .progress-bar-fill { background: var(--hny-gold); }
+html.hny-words-open .progress-bar-fill::after { width: 16px; height: 16px; right: -8px; background: var(--hny-on-chrome); border-color: var(--hny-gold); box-shadow: none; }
+html.hny-words-open .time-display { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); align-items: center; pointer-events: none; color: var(--hny-chrome-muted); }
+html.hny-words-open .lnp-words-btn { color: var(--hny-on-chrome); }
+html.hny-words-open .speed-toggle { background: rgba(255,255,255,0.12); color: var(--hny-on-chrome); }
+.lnp-collapse { display: none; }
+html.hny-words-open .lnp-collapse { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 4px; padding: 2px 104px 2px 0; border: 0; background: none; color: var(--hny-on-chrome); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lnp-collapse-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.14); transition: background 0.2s; }
+.lnp-collapse-ic .material-symbols-rounded { font-size: 28px; }
+html.hny-words-open .lnp-collapse:active .lnp-collapse-ic { background: rgba(255,255,255,0.3); transition: none; }
+@media (hover: hover) {
+  html.hny-words-open .lnp-collapse:hover .lnp-collapse-ic { background: rgba(255,255,255,0.22); }
+}
+html.hny-words-open .lnp-collapse:focus-visible { outline: 2px solid var(--hny-on-chrome); outline-offset: 2px; border-radius: 24px; }
+.lnp-collapse-txt { display: flex; flex-direction: column; min-width: 0; }
+.lnp-collapse-ch { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--hny-chrome-accent); }
+.lnp-collapse-t { font-family: var(--font-serif); font-size: 18px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.hny-words-open .lnp-tools { top: 12px; }
+html.hny-words-open .audio-controls { justify-content: center; }
+html.hny-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; min-height: 0; position: relative; }
+.lw-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 26px 24px 0; --lw-fade-b: 64px; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - var(--lw-fade-b)), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - var(--lw-fade-b)), transparent 100%); scrollbar-width: none; }
+.lw-scroll::-webkit-scrollbar { display: none; }
+.lw-scroll:focus-visible { outline: 2px solid var(--hny-on-chrome); outline-offset: -4px; }
+.lw-page { max-width: 34em; margin: 0 auto; font-family: var(--font-serif); font-size: clamp(19px, 5.3vw, 22px); line-height: 1.55; color: var(--hny-stage-dim); }
+.lw-head { text-align: center; margin: 0 0 14px; }
+.lw-eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hny-chrome-accent); }
+.lw-title { font-family: var(--font-serif); font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--hny-on-chrome); margin: 8px 0 0; }
+.lw-p { margin: 0 0 0.85em; }
+.lw-p--intro { text-align: center; font-style: italic; font-size: 0.78em; line-height: 1.5; max-width: 24em; margin: 0 auto; }
+.lw-p--first::first-letter { float: left; font-size: 3.2em; line-height: 0.86; font-weight: 600; margin: 0.07em 0.08em 0 0; color: var(--hny-chrome-accent); }
+.lw-orn { display: flex; justify-content: center; margin: 16px 0 24px; color: var(--hny-chrome-accent); }
+.lw-orn svg, .lw-end svg { width: 24px; height: 24px; display: block; margin: 0 auto; }
+.lw-w { border-radius: 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color 0.2s ease, text-shadow 0.2s ease; }
+.lw-p.is-cur .lw-w.is-on { color: var(--hny-on-chrome); text-shadow: 0 0 14px rgba(255,255,255,0.3); }
+.lw-w:active { background: rgba(255,255,255,0.14); }
+@media (hover: hover) {
+  .lw-w:hover { background: rgba(255,255,255,0.08); }
+}
+.lw-msg { text-align: center; font-style: italic; font-size: 17px; line-height: 1.5; max-width: 22em; margin: 26px auto; }
+.lw-retry { font: inherit; color: var(--hny-on-chrome); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.lw-end { height: 55vh; padding-top: 14px; text-align: center; color: var(--hny-chrome-accent); }
+.lw-end-label { display: block; margin-top: 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hny-chrome-muted); }
+.lw-follow { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); display: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 20px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; background: var(--hny-gold); color: var(--hny-gold-on); border: 0; cursor: pointer; box-shadow: 0 8px 22px -6px rgba(0,0,0,0.55); -webkit-tap-highlight-color: transparent; }
+.lw-follow.is-shown { display: inline-flex; animation: hnyWordsIn 0.2s ease both; }
+.lw-follow .material-symbols-rounded { font-size: 18px; }
+.lw-follow:focus-visible { outline: 2px solid var(--hny-on-chrome); outline-offset: 2px; }
+@media not all and (min-width: 744px) and (min-height: 500px) {
+  html.hny-words-open .listen-player { position: fixed; z-index: 90; top: calc(56px + env(safe-area-inset-top, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+}
+@media (orientation: landscape) and (max-height: 499px) {
+  html.hny-words-open .top-app-bar, html.hny-words-open .bottom-nav { display: none; }
+  html.hny-words-open .listen-player { top: 0; bottom: 0; }
+  html.hny-words-open .lnp-main { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; padding: 4px calc(128px + env(safe-area-inset-right, 0px)) 4px calc(8px + env(safe-area-inset-left, 0px)); }
+  html.hny-words-open .lnp-collapse { flex: 1 1 150px; max-width: 240px; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 0; gap: 8px; }
+  html.hny-words-open .lnp-collapse-ic { width: 36px; height: 36px; }
+  html.hny-words-open .lnp-collapse-ch { font-size: 10px; }
+  html.hny-words-open .lnp-collapse-t { font-size: 15px; }
+  html.hny-words-open #lnpControls { flex: 3 1 0; min-width: 320px; display: flex; align-items: center; gap: 6px; }
+  html.hny-words-open .audio-controls { flex: none; }
+  html.hny-words-open .audio-progress-wrap { flex: 1; min-width: 150px; margin: 0; }
+  html.hny-words-open .progress-bar-track { margin: 6px 46px; }
+  html.hny-words-open .lnp-note { flex: 1 0 100%; margin: 0 0 2px; font-size: 13px; }
+  html.hny-words-open .lnp-note:empty { display: none; }
+  html.hny-words-open .lnp-tools { top: 8px; right: calc(10px + env(safe-area-inset-right, 0px)); }
+  .lw-scroll { --lw-fade-b: 36px; padding: 16px calc(28px + env(safe-area-inset-right, 0px)) 0 calc(28px + env(safe-area-inset-left, 0px)); }
+  .lw-page { max-width: 40em; }
+  .lw-follow { bottom: 14px; }
+}
+@media (orientation: landscape) and (max-height: 499px) and (max-width: 739px) {
+  html.hny-words-open .ap-skip { display: none; }
+  html.hny-words-open .lnp-collapse { flex: 0 1 140px; }
+}
+@media (max-width: 359px) {
+  html.hny-words-open .ap-skip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.hny-words-open .listen-player, .lw-follow.is-shown { animation: none; }
+  .lw-w { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-tile, .listen-track-btn, .ltb-fill, .progress-bar-fill, .speed-toggle .speed-caret { transition: none; }
+  .play-btn.loading .material-symbols-rounded { animation: none; }
+}
+
+/* ── install ── */
+#install-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; padding: 28px 16px calc(72px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 600px) {
+  #install-body { padding-left: 22px; padding-right: 22px; }
+}
+.install-inner { max-width: 620px; }
+.inst-native { margin: 0 0 4px; }
+.inst-install-btn { margin: 0 0 12px; }
+.inst-install-btn:hover .material-symbols-rounded, .home-install .btn:hover .material-symbols-rounded { transform: none; }
+.inst-step { margin-top: 36px; padding-top: 18px; border-top: 2px solid var(--md-sys-color-on-surface); }
+.inst-native + .inst-step { margin-top: 28px; }
+.inst-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.inst-num { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; color: var(--md-sys-color-secondary); }
+.inst-q { font-family: var(--font-serif); font-style: italic; font-size: 19px; line-height: 1.4; color: var(--md-sys-color-primary); }
+.inst-p { font-family: var(--font-sans); font-size: 16px; line-height: 1.6; color: var(--md-sys-color-on-surface-variant); max-width: 60ch; margin: 0; }
+.inst-p strong { color: var(--md-sys-color-on-surface); font-weight: 600; }
+
+/* ── desktop ── */
+.rail-head, .rail-foot, .rail-scrim { display: none; }
+@media (min-width: 744px) and (min-height: 500px) {
+  html { --rail-w: 96px; --rail-push: 96px; }
+  html.hny-rail-open { --rail-w: 256px; }
+  .top-app-bar, .header-menu { display: none; }
+  body { background: var(--md-sys-color-background); }
+  .content { container: page / inline-size; background: none; min-height: 0; margin-left: var(--rail-push); padding-top: env(safe-area-inset-top, 0px); padding-bottom: 0; transition: margin-left 0.26s cubic-bezier(0.2, 0, 0, 1); }
+  .bottom-nav { top: 0; bottom: 0; left: 0; right: auto; width: var(--rail-w); height: auto; flex-direction: column; align-items: stretch; gap: 4px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px); box-shadow: 1px 0 0 rgba(0,0,0,0.14); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; transition: width 0.26s cubic-bezier(0.2, 0, 0, 1), background 0.3s, box-shadow 0.26s; }
+  .bottom-nav::-webkit-scrollbar { display: none; }
+  .rail-head { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .rail-toggle { color: var(--hny-on-chrome); }
+  .rail-toggle:focus-visible { outline-color: var(--hny-chrome-accent); }
+  .rail-brand { display: flex; align-items: center; gap: 10px; padding: 4px; border-radius: 14px; color: var(--hny-on-chrome); text-align: left; -webkit-tap-highlight-color: transparent; }
+  .rail-brand:focus-visible { outline: 2px solid var(--hny-chrome-accent); outline-offset: 2px; }
+  .rail-mark { width: 46px; height: 46px; flex-shrink: 0; display: block; color: var(--hny-gold); fill: currentColor; }
+  .rail-word { display: none; flex-direction: column; min-width: 0; line-height: 1.12; letter-spacing: 0.005em; font-family: var(--font-sans); font-size: 15px; }
+  .rail-word-a { font-weight: 700; color: var(--hny-on-chrome); white-space: nowrap; }
+  .rail-word-b { font-weight: 400; color: var(--hny-chrome-muted); white-space: nowrap; }
+  .nav-tab { flex: 0 0 auto; min-height: 64px; padding: 6px 0 8px; gap: 4px; border-radius: 16px; }
+  .nav-tab .nav-indicator { top: 6px; width: 56px; height: 32px; }
+  @media (hover: hover) {
+    .nav-tab:hover { color: var(--hny-on-chrome); }
+    .nav-tab:not(.active):not([aria-current="page"]):hover .nav-indicator { background: color-mix(in srgb, var(--hny-on-chrome) 10%, transparent); }
+  }
+  .nav-tab--feature .nav-indicator { display: block; }
+  .nav-tab--feature .material-symbols-rounded, .nav-tab--feature.active .material-symbols-rounded, .nav-tab--feature[aria-current="page"] .material-symbols-rounded { width: 24px; height: 24px; margin: 0; padding: 0; display: block; font-size: 24px; transform: none; background: transparent; color: inherit; box-shadow: none; }
+  .nav-tab--feature:active .material-symbols-rounded, .nav-tab--feature.active:active .material-symbols-rounded { transform: none; }
+  .rail-foot { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--hny-on-chrome) 16%, transparent); }
+  .rail-util { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 44px; padding: 0 10px; border-radius: 22px; color: var(--hny-chrome-muted); font-family: var(--font-sans); font-size: 14px; font-weight: 500; text-align: left; -webkit-tap-highlight-color: transparent; transition: background 0.2s, color 0.2s; }
+  .rail-util .material-symbols-rounded { font-size: 22px; }
+  .rail-util-label { display: none; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rail-util[aria-pressed="true"] { color: var(--hny-chrome-accent); }
+  .rail-util:focus-visible { outline: 2px solid var(--hny-chrome-accent); outline-offset: -2px; }
+  @media (hover: hover) {
+    .rail-util:hover { background: color-mix(in srgb, var(--hny-on-chrome) 10%, transparent); color: var(--hny-on-chrome); }
+  }
+  html.hny-rail-open .rail-head { flex-direction: row; justify-content: flex-start; gap: 4px; }
+  html.hny-rail-open .rail-word { display: flex; }
+  html.hny-rail-open .nav-tab { flex-direction: row; justify-content: flex-start; gap: 16px; min-height: 52px; padding: 0 20px; }
+  html.hny-rail-open .nav-tab .nav-indicator { top: 0; left: 0; width: 100%; height: 100%; border-radius: 26px; }
+  html.hny-rail-open .nav-tab .nav-label { font-size: 14px; letter-spacing: 0.06em; }
+  html.hny-rail-open .rail-util { justify-content: flex-start; padding: 0 20px; }
+  html.hny-rail-open .rail-util-label { display: block; }
+  html.hny-rail-open .rail-word, html.hny-rail-open .nav-tab .nav-label, html.hny-rail-open .rail-util-label { animation: hnyRailLabel 0.3s ease both; }
+  @keyframes hnyRailLabel { from { opacity: 0; } 40% { opacity: 0; } to { opacity: 1; } }
+  .listen-player { top: calc(env(safe-area-inset-top, 0px) + 16px); }
+  .section-inner { max-width: 1180px; padding: 0 32px 72px; }
+  .section-inner--pad { padding-top: 36px; }
+  .listen-head { padding: 0 2px 22px; }
+  .listen-head .display { font-size: 46px; line-height: 1.08; margin-bottom: 10px; }
+  .listen-head .lead { font-size: 17px; }
+  @media (hover: hover) and (pointer: fine) {
+    .book-picker { scrollbar-width: thin; }
+  }
+  .home-hero { min-height: 58dvh; }
+  .home-hero-content { padding: 0 40px 40px; }
+  .hero-h1 { font-size: clamp(44px, 6.4cqi, 72px); }
+  .hero-lead { font-size: 18px; }
+  .home-walk { max-width: 1000px; padding: 20px 16px 0; }
+  .walk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0 16px; }
+  .walk-card { grid-template-rows: auto auto 1fr auto; }
+  .walk-card .btn { align-self: end; }
+  .home-install { padding: 32px 16px 56px; }
+  .hny-sheet-overlay { align-items: center; padding: 24px; }
+  .hny-sheet-drag { display: none; }
+  .hny-sheet { border-radius: 24px; box-shadow: 0 24px 64px -12px rgba(0,0,0,0.5); }
+  .hny-sheet, .hny-sheet--auto { max-width: 600px; height: auto; min-height: min(320px, 100%); max-height: min(86dvh, 100%); }
+  .hny-sheet-header { padding-top: 14px; padding-bottom: 14px; }
+  .hny-sheet-overlay.open .hny-sheet { animation: hnyDlgIn 0.24s cubic-bezier(0.2, 0, 0, 1); }
+  .hny-sheet-overlay.closing .hny-sheet { animation: hnyDlgOut 0.2s ease forwards; }
+  @keyframes hnyDlgIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes hnyDlgOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+}
+@media (min-width: 744px) and (min-height: 500px) and (max-width: 1023.98px) {
+  html.hny-rail-open .bottom-nav { box-shadow: var(--md-sys-elevation-3); }
+  html.hny-rail-open .rail-scrim { display: block; position: fixed; inset: 0; z-index: 99; background: rgba(0,0,0,0.42); animation: hnySheetFade 0.2s ease; }
+}
+@media (min-width: 1024px) and (min-height: 500px) {
+  html.hny-rail-open { --rail-push: 256px; }
+  #install-page .install-inner { max-width: 1120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 28px; align-items: start; }
+  #install-page .install-inner > .guide-eyebrow, #install-page .install-inner > .guide-display, #install-page .install-inner > .inst-native, #install-page .install-inner > .inst-note { grid-column: 1 / -1; }
+  #install-page .inst-native + .inst-step { margin-top: 36px; }
+}
+@container page (min-width: 900px) {
+  #listenColls { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); overflow: visible; scroll-snap-type: none; touch-action: auto; padding-bottom: 16px; }
+  #listenColls .book-tile { width: auto; }
+  #section-home.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; min-height: calc(100dvh - env(safe-area-inset-top, 0px)); }
+  .home-hero { grid-column: 1; grid-row: 1 / -1; align-self: start; position: sticky; top: env(safe-area-inset-top, 0px); height: calc(100dvh - env(safe-area-inset-top, 0px)); min-height: 0; }
+  .home-hero-content { padding: 0 48px 56px; }
+  .hero-h1 { font-size: clamp(44px, 5.2cqi, 76px); }
+  .hero-lead { font-size: 19px; max-width: 32ch; }
+  .hero-mark { top: 40px; right: 36px; width: 240px; height: 240px; }
+  .home-walk { grid-column: 2; grid-row: 2; width: 100%; max-width: 640px; justify-self: center; padding: 48px 24px 0; }
+  .walk-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .walk-card { grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; padding: 16px 18px 16px 16px; }
+  .walk-card .btn { grid-column: 3; grid-row: 1 / span 3; align-self: center; margin: 0 0 0 12px; }
+  .home-install { grid-column: 2; grid-row: 3; padding: 28px 24px 56px; }
+  #section-listen .section-inner { display: grid; grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr); column-gap: 32px; align-items: start; }
+  #section-listen .listen-head, #listenColls { grid-column: 1 / -1; }
+  #section-listen .listen-player { grid-column: 1; grid-row: 3; margin: 0; padding: 16px 18px 16px; }
+  #section-listen .listen-card { grid-column: 2; grid-row: 3; margin: 0; }
+  #section-listen .listen-player::before { content: ""; display: block; aspect-ratio: 16 / 10; margin: 0 0 16px; border-radius: 12px; background: radial-gradient(120% 95% at 50% 32%, var(--hny-amber) 0%, var(--hny-deep) 42%, var(--hny-ink) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
+  #section-listen .listen-player::after { content: ""; position: absolute; left: 18px; right: 18px; top: 16px; aspect-ratio: 16 / 10; pointer-events: none; background: var(--hny-gold); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 8 L86.4 29 V71 L50 92 L13.6 71 V29 Z' fill='none' stroke='black' stroke-width='5.5'/%3E%3Cpath d='M24 48.6 C33 40 41 40 50 47 S67 56 76 48.6 V65 L50 80 L24 65 Z'/%3E%3C/svg%3E") center / auto 52% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 8 L86.4 29 V71 L50 92 L13.6 71 V29 Z' fill='none' stroke='black' stroke-width='5.5'/%3E%3Cpath d='M24 48.6 C33 40 41 40 50 47 S67 56 76 48.6 V65 L50 80 L24 65 Z'/%3E%3C/svg%3E") center / auto 52% no-repeat; opacity: 0.9; }
+  #section-listen .lnp-title { font-size: 22px; }
+  #section-listen .lnp-tools { top: 28px; right: 30px; z-index: 1; }
+  #section-listen .lnp-words-btn { color: var(--hny-on-chrome); }
+  #section-listen .lnp-words-btn:active { background: rgba(255,255,255,0.12); }
+  #section-listen .listen-player.has-words .lnp-eyebrow, #section-listen .listen-player.has-words .lnp-title { padding-right: 68px; }
+  html.hny-words-open #section-listen .section-inner { padding-top: 16px; padding-bottom: 16px; }
+  html.hny-words-open #section-listen .listen-player { grid-column: 1 / -1; grid-row: 1; height: calc(100dvh - 32px); padding: 0; overflow: hidden; border-color: var(--hny-chrome-accent); }
+  html.hny-words-open #section-listen .listen-player::before, html.hny-words-open #section-listen .listen-player::after { display: none; }
+  html.hny-words-open #section-listen .lnp-main { padding: 10px 18px 8px; }
+  html.hny-words-open #section-listen .lnp-tools { top: 14px; right: 18px; }
+  html.hny-words-open .lnp-collapse-t { font-size: 20px; }
+  html.hny-words-open .lw-scroll { padding: 40px 48px 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
+  html.hny-words-open .lw-scroll::-webkit-scrollbar { display: block; width: 8px; }
+  html.hny-words-open .lw-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 4px; }
+  html.hny-words-open .lw-page { font-size: 24px; }
+  html.hny-words-open .lw-title { font-size: 38px; }
+}
+html[data-mono="1"] { --md-sys-color-primary: #000000; --md-sys-color-on-primary: #FFFFFF; --md-sys-color-primary-container: #FFFFFF; --md-sys-color-secondary: #000000; --md-sys-color-on-secondary: #FFFFFF; --md-sys-color-secondary-container: #FFFFFF; --md-sys-color-tertiary: #000000; --md-sys-color-background: #FFFFFF; --md-sys-color-on-background: #000000; --md-sys-color-surface: #FFFFFF; --md-sys-color-surface-variant: #FFFFFF; --md-sys-color-surface-container: #FFFFFF; --md-sys-color-on-surface: #000000; --md-sys-color-on-surface-variant: #000000; --md-sys-color-outline: #000000; --md-sys-color-outline-variant: #000000; --md-sys-color-error: #000000; --md-sys-color-nav-bg: #000000; --md-sys-color-nav-indicator: #000000; --md-sys-color-shadow: transparent; --hny-ink: #000000; --hny-ink-on: #FFFFFF; --hny-deep: #000000; --hny-amber: #000000; --hny-gold: #FFFFFF; --hny-gold-on: #000000; --hny-gold-bg: transparent; --hny-gold-bg-2: transparent; --hny-chrome: #000000; --hny-on-chrome: #FFFFFF; --hny-chrome-muted: #FFFFFF; --hny-chrome-accent: #FFFFFF; --hny-chrome-indicator: #000000; --hny-stage: #000000; --hny-stage-dim: #FFFFFF; --hny-cream: #FFFFFF; --md-sys-elevation-1: none; --md-sys-elevation-2: none; --md-sys-elevation-3: none; }
+
+/* ── Honey's own parts ── */
+html.install-page-open, html.install-page-open body, html.reader-page-open, html.reader-page-open body { overflow: hidden; }
+.page-overlay.open, .page-overlay { transform-origin: 0 0; }
+.splash { position: fixed; inset: 0; z-index: 5000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 26px; overflow: hidden; background: radial-gradient(120% 90% at 50% 38%, #88421B 0%, #53251F 52%, #351716 100%); color: var(--hny-gold); transition: opacity 0.7s ease; }
+html.hny-splash #splash { display: flex; }
+.sp-cell { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.splash.run .sp-cell { animation: spDraw 1.5s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards; }
+.sp-honey { transform: translateY(70px); }
+.splash.run .sp-honey { animation: spFill 1.5s cubic-bezier(0.3, 0, 0.2, 1) 0.75s forwards; }
+.splash.still .sp-cell { stroke-dashoffset: 0; }
+.splash.still .sp-honey { transform: none; }
+@keyframes spDraw { to { stroke-dashoffset: 0; } }
+@keyframes spFill { to { transform: none; } }
+
+/* Home hero: drawn honeycomb, with a few cells that catch the light in turn (stands in for HP's photo slideshow) */
+.hero-comb { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.home-hero-bg::before { content: none; }
+.home-hero-bg::after { content: none; }
+/* the shade belongs to the words, not the picture, so they stay readable however little comb is showing */
+.home-hero-content { flex: none; margin-top: auto; padding-top: 104px; background: linear-gradient(180deg, rgba(53,23,22,0) 0, rgba(53,23,22,0.80) 100px, rgba(53,23,22,0.95) 100%); }
+@media (orientation: landscape) and (max-height: 499px) { .home-hero-content { padding-top: 72px; background: linear-gradient(180deg, rgba(53,23,22,0) 0, rgba(53,23,22,0.82) 68px, rgba(53,23,22,0.95) 100%); } .home-hero .hero-h1 { font-size: 52px; } }
+@media (max-width: 359px) { .nav-tab .nav-label { font-size: 11px; letter-spacing: 0; } }
+.hc-glow { opacity: 0; animation: hcGlow 9s ease-in-out infinite; }
+.hc-glow:nth-of-type(2n) { animation-delay: 3s; }
+.hc-glow:nth-of-type(3n) { animation-delay: 6s; }
+@keyframes hcGlow { 0%, 60%, 100% { opacity: 0; } 25% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .hc-glow { animation: none; } }
+.hero-lead { opacity: 1; font-family: var(--font-serif); font-style: italic; font-size: 18px; }
+.hero-cite { display: block; margin-top: 8px; font-family: var(--font-mono); font-style: normal; font-size: 12px; letter-spacing: 0.08em; color: var(--hny-chrome-accent); }
+.hero-h1 { font-size: clamp(56px, 18vw, 84px); line-height: 1; }
+.home-install { display: flex; justify-content: center; padding: 24px 16px 36px; }
+.btn-main { background: var(--hny-deep); color: var(--md-sys-color-on-primary); border-color: var(--hny-chrome); }
+
+/* Track rows: play on the left, "add to Up Next" on the right */
+.track-row { display: flex; align-items: stretch; gap: 6px; }
+.track-row .listen-track-btn { flex: 1; min-width: 0; min-height: 68px; }
+.ltb-desc { display: block; font-family: var(--font-sans); font-size: 15px; line-height: 1.35; color: var(--md-sys-color-on-surface-variant); margin-top: 1px; }
+.ltb-title { font-size: 17px; margin-top: 0; }
+.queue-btn { flex: 0 0 48px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: var(--md-sys-color-primary); -webkit-tap-highlight-color: transparent; transition: background 0.2s; }
+.queue-btn:active { background: var(--md-sys-color-surface-container); }
+.queue-btn:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+@media (hover: hover) { .queue-btn:hover { background: var(--md-sys-color-surface-container); } }
+.queue-pos { display: none; width: 28px; height: 28px; border-radius: 50%; align-items: center; justify-content: center; background: var(--hny-gold); color: var(--hny-gold-on); font-family: var(--font-mono); font-size: 14px; font-weight: 600; }
+.queue-btn[aria-pressed="true"] .queue-pos { display: flex; }
+.queue-btn[aria-pressed="true"] .material-symbols-rounded { display: none; }
+
+/* A search result or a reading opens the tab and its words at once: the tab's slide-in would hold the full-screen stage inside itself */
+html.hny-words-open .section.active { animation: none; }
+
+/* Player: what plays next */
+.lnp-desc { display: none; }
+.lnp-upnext { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 6px 8px 6px 12px; border-radius: 12px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); text-align: left; -webkit-tap-highlight-color: transparent; }
+.lnp-upnext:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.lnp-upnext-txt { flex: 1; min-width: 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lnp-upnext-txt b { font-weight: 600; }
+.lnp-upnext-go { flex: none; display: inline-flex; align-items: center; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--md-sys-color-primary); }
+.lnp-upnext-go .material-symbols-rounded { font-size: 18px; }
+html.hny-words-open .lnp-upnext { display: none; }
+
+/* Sheet: choose what plays next */
+.nx-now { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin: 0 0 18px; }
+.nx-now b { color: var(--md-sys-color-on-surface); font-weight: 600; }
+.nx-h { font-family: var(--font-serif); font-size: 19px; font-weight: 600; line-height: 1.25; margin: 0 0 10px; }
+.nx-list { display: flex; flex-direction: column; margin: 0 0 24px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.nx-q { display: flex; align-items: center; gap: 4px; min-height: 56px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.nx-q .queue-pos { display: flex; flex: none; margin-right: 8px; }
+.nx-t { flex: 1; min-width: 0; font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.3; }
+.nx-d { display: block; font-family: var(--font-sans); font-size: 14px; font-weight: 400; color: var(--md-sys-color-on-surface-variant); }
+.nx-colls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.pill { min-height: 44px; padding: 8px 16px; border-radius: 22px; border: 1.5px solid var(--md-sys-color-outline); background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font-family: var(--font-sans); font-size: 16px; font-weight: 500; -webkit-tap-highlight-color: transparent; }
+.pill[aria-pressed="true"] { background: var(--hny-chrome); color: var(--hny-on-chrome); border-color: var(--hny-chrome); }
+.pill:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.nx-pick { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--md-sys-color-outline-variant); text-align: left; -webkit-tap-highlight-color: transparent; }
+.nx-pick:active { background: var(--md-sys-color-surface-container); }
+@media (hover: hover) { .nx-pick:hover:not([disabled]) { background: var(--md-sys-color-surface-container); } }
+.nx-pick:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.nx-pick[disabled] { opacity: 0.6; cursor: default; }
+.nx-side { flex: none; font-family: var(--font-mono); font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
+
+/* Scripture rows, reading page */
+.read-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--md-sys-color-surface-container); text-align: left; -webkit-tap-highlight-color: transparent; transition: transform 0.1s; }
+.read-row:active { transform: scale(0.99); }
+.read-row:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.read-row > .material-symbols-rounded { color: var(--md-sys-color-primary); }
+.credit { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin: 18px 4px 8px; max-width: 68ch; }
+#reader-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; padding: 28px 20px calc(48px + env(safe-area-inset-bottom, 0px)); }
+.reader-inner { max-width: 640px; }
+.reader-inner .guide-display { margin-bottom: 6px; }
+.reader-desc { font-family: var(--font-sans); font-size: 17px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin: 0 0 20px; }
+.reader-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 28px; }
+.reader-p { font-family: var(--font-serif); font-size: 19px; line-height: 1.68; margin: 0 0 1em; }
+.reader-p--intro { font-style: italic; font-size: 17px; color: var(--md-sys-color-on-surface-variant); }
+.reader-nav { display: flex; justify-content: space-between; gap: 10px; margin: 32px 0 8px; padding-top: 20px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.reader-nav button { flex: 0 1 50%; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px; color: var(--md-sys-color-primary); font-family: var(--font-serif); font-size: 17px; font-weight: 600; text-align: left; border-radius: 10px; }
+.reader-nav button:last-child:not(:first-child) { justify-content: flex-end; text-align: right; }
+.reader-nav button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.empty-msg { font-family: var(--font-sans); font-size: 16px; line-height: 1.6; color: var(--md-sys-color-on-surface-variant); margin: 20px 4px; }
+
+/* Songs */
+.song-list { display: grid; gap: 12px; }
+.song-card { padding: 18px 16px 16px; }
+.song-title { font-family: var(--font-serif); font-size: 21px; font-weight: 600; line-height: 1.25; margin: 0 0 4px; }
+.song-desc { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin: 0 0 14px; }
+.song-acts .btn { padding: 12px 18px; }
+.song-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Find */
+.find-box { position: relative; margin: 0 0 14px; }
+.find-box .material-symbols-rounded { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--md-sys-color-primary); pointer-events: none; }
+.find-input { width: 100%; min-height: 54px; padding: 12px 16px 12px 48px; border-radius: 27px; border: 1.5px solid var(--md-sys-color-outline); background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font-family: var(--font-sans); font-size: 18px; -webkit-appearance: none; appearance: none; }
+.find-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 1; }
+.find-input:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: 1px; }
+.find-tries { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.find-count { font-family: var(--font-sans); font-size: 15px; color: var(--md-sys-color-on-surface-variant); margin: 4px 4px 12px; }
+.find-group { margin: 0 0 12px; padding: 14px 14px 8px; }
+.find-title { font-family: var(--font-serif); font-size: 18px; font-weight: 600; margin: 0 0 4px 2px; }
+.find-hit { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 48px; padding: 9px 2px; border-top: 1px solid var(--md-sys-color-outline-variant); text-align: left; font-family: var(--font-serif); font-size: 17px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+.find-hit:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 0; border-radius: 6px; }
+.find-hit .material-symbols-rounded { font-size: 22px; color: var(--md-sys-color-primary); margin-top: 1px; }
+.find-hit mark { background: #F0BE6C; color: var(--md-sys-color-on-surface); border-radius: 3px; padding: 0 2px; }
+.inst-note { margin-top: 36px; padding: 16px; border-radius: 14px; background: var(--md-sys-color-surface-container); font-family: var(--font-sans); font-size: 15px; line-height: 1.6; color: var(--md-sys-color-on-surface-variant); }
+
+.toast { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 12px); z-index: 1300; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 24px; background: var(--hny-ink); color: var(--hny-on-chrome); font-family: var(--font-sans); font-size: 16px; line-height: 1.35; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+.toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 744px) and (min-height: 500px) {
+  .toast { bottom: 32px; }
+  .hero-lead { font-size: 21px; }
+  .hero-h1 { font-size: clamp(80px, 11cqi, 128px); }
+  #section-scripture .listen-tracks, .song-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  #section-find .section-inner { max-width: 820px; }
+  .page-app-bar { padding-left: 12px; }
+}
+@container page (min-width: 900px) {
+  .hero-h1 { font-size: clamp(80px, 10cqi, 132px); }
+  .hero-lead { font-size: 22px; }
+  #section-listen .lnp-desc { display: block; margin-top: 2px; font-family: var(--font-sans); font-size: 16px; font-weight: 400; color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ── mono ── */
+html[data-mono="1"] .card, html[data-mono="1"] .hny-sheet, html[data-mono="1"] .header-menu { border: 1px solid #000000; box-shadow: none; }
+html[data-mono="1"] .top-app-bar { border-bottom: 1px solid #000000; box-shadow: none; }
+html[data-mono="1"] .bottom-nav { border-top: 1px solid #000000; box-shadow: none; }
+html[data-mono="1"] .hny-sheet-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-mono="1"] img { filter: grayscale(1); }
+html[data-mono="1"] .nav-tab.active .material-symbols-rounded, html[data-mono="1"] .nav-tab.active .nav-icon, html[data-mono="1"] .nav-tab[aria-current="page"] .material-symbols-rounded, html[data-mono="1"] .nav-tab[aria-current="page"] .nav-icon { color: var(--hny-chrome); }
+html[data-mono="1"] .nav-tab--feature .material-symbols-rounded, html[data-mono="1"] .nav-tab--feature .nav-icon, html[data-mono="1"] .nav-tab--feature.active .material-symbols-rounded, html[data-mono="1"] .nav-tab--feature.active .nav-icon, html[data-mono="1"] .nav-tab--feature[aria-current="page"] .material-symbols-rounded, html[data-mono="1"] .nav-tab--feature[aria-current="page"] .nav-icon { background: var(--hny-gold); color: var(--hny-gold-on); box-shadow: inset 0 0 0 1px #FFFFFF, 0 0 0 1px #000000, 0 0 0 6px var(--hny-chrome); }
+html[data-mono="1"] .btn { border: 1px solid #000000; box-shadow: none; }
+html[data-mono="1"] .btn-main { background: #000000; color: #FFFFFF; border-color: #000000; box-shadow: inset 0 0 0 1px #FFFFFF; }
+html[data-mono="1"] .btn:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
+html[data-mono="1"] .icon-btn:active, html[data-mono="1"] .icon-btn:hover { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+html[data-mono="1"] .header-menu-item:active, html[data-mono="1"] .header-menu-item:hover { background: transparent; box-shadow: inset 0 0 0 1px #000000; }
+html[data-mono="1"] .page-app-bar { border-bottom: 1px solid #000; box-shadow: none; }
+html[data-mono="1"] .page-app-bar .icon-btn:active { background: #FFF; color: #000; outline: 1px solid #000; }
+html[data-mono="1"] .splash { background: #000; }
+html[data-mono="1"] .splash-bloom { background: #FFF; }
+html[data-mono="1"] .book-tile { background: #FFF; color: #000; border-color: #000; box-shadow: none; }
+html[data-mono="1"] .book-tile[aria-pressed="true"] { background: #000; color: #FFF; border-color: #000; }
+html[data-mono="1"] .book-tile[aria-pressed="true"] .book-tile-num, html[data-mono="1"] .book-tile[aria-pressed="true"] .book-tile-meta { color: #FFF; }
+html[data-mono="1"] .listen-player { background: #FFF; color: #000; border-color: #000; box-shadow: none; }
+html[data-mono="1"] .play-btn, html[data-mono="1"] .speed-toggle, html[data-mono="1"] .speed-opt.active, html[data-mono="1"] .ltb-icon { background: #000; color: #FFF; box-shadow: none; }
+html[data-mono="1"] .progress-bar-track { background: #FFF; border-color: #000; }
+html[data-mono="1"] .progress-bar-fill { background: #000; }
+html[data-mono="1"] .progress-bar-fill::after { background: #FFF; border-color: #000; box-shadow: none; }
+html[data-mono="1"] .speed-pop { background: #FFF; border-color: #000; box-shadow: none; }
+html[data-mono="1"] .listen-card { background: #FFF; border: 1px solid #000; box-shadow: none; }
+html[data-mono="1"] .listen-track-btn { background: #FFF; border: 1.5px solid #000; }
+html[data-mono="1"] .listen-track-btn.is-playing { background: #000; color: #FFF; }
+html[data-mono="1"] .listen-track-btn.is-playing .ltb-num, html[data-mono="1"] .listen-track-btn.is-playing .ltb-sub { color: #FFF; }
+html[data-mono="1"] .listen-track-btn.is-playing .ltb-icon, html[data-mono="1"] .listen-track-btn.is-done .ltb-icon { background: #FFF; color: #000; border: 1.5px solid #000; }
+html[data-mono="1"] .ltb-fill { background: #000; opacity: 0.12; }
+html[data-mono="1"].hny-words-open #section-listen .listen-player { background: #000; color: #FFF; border-color: #FFF; }
+html[data-mono="1"].hny-words-open .lnp-main { border-bottom-color: #FFF; }
+html[data-mono="1"] .lnp-collapse-ic { background: #000; box-shadow: inset 0 0 0 1.5px #FFF; }
+html[data-mono="1"] .lnp-collapse-ch { color: #FFF; }
+html[data-mono="1"].hny-words-open .play-btn { background: #FFF; color: #000; }
+html[data-mono="1"].hny-words-open .speed-toggle { background: #000; color: #FFF; box-shadow: inset 0 0 0 1.5px #FFF; }
+html[data-mono="1"].hny-words-open .progress-bar-track { background: #000; border-color: #FFF; }
+html[data-mono="1"].hny-words-open .progress-bar-fill { background: #FFF; }
+html[data-mono="1"].hny-words-open .progress-bar-fill::after { background: #000; border-color: #FFF; }
+html[data-mono="1"] .lw-w { opacity: 0.62; }
+html[data-mono="1"] .lw-p.is-cur .lw-w.is-on { opacity: 1; text-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+html[data-mono="1"] .lw-follow { background: #FFF; color: #000; box-shadow: none; }
+html[data-mono="1"] .lnp-note { color: #000; font-weight: 600; }
+html[data-mono="1"] .inst-note { border: 1px solid #000; }
+@media (min-width: 744px) and (min-height: 500px) {
+  html[data-mono="1"] .bottom-nav { border-top: 0; border-right: 1px solid #000000; }
+  html[data-mono="1"] .nav-tab--feature .material-symbols-rounded, html[data-mono="1"] .nav-tab--feature.active .material-symbols-rounded, html[data-mono="1"] .nav-tab--feature[aria-current="page"] .material-symbols-rounded { background: transparent; color: inherit; box-shadow: none; }
+  html[data-mono="1"] .nav-tab--feature.active .material-symbols-rounded, html[data-mono="1"] .nav-tab--feature[aria-current="page"] .material-symbols-rounded { color: var(--hny-chrome); }
+  html[data-mono="1"] .hny-sheet { box-shadow: none; }
+  html[data-mono="1"] .nav-tab.active .nav-indicator, html[data-mono="1"] .nav-tab[aria-current="page"] .nav-indicator { background: #FFFFFF; }
+  html[data-mono="1"].hny-rail-open .nav-tab.active .nav-label, html[data-mono="1"].hny-rail-open .nav-tab[aria-current="page"] .nav-label { color: #000000; }
+  html[data-mono="1"] .nav-tab:not(.active):not([aria-current="page"]):hover .nav-indicator { background: transparent; box-shadow: inset 0 0 0 1px #FFFFFF; }
+}
+html[data-mono="1"] .hero-comb { filter: grayscale(1) contrast(1.1); }
+html[data-mono="1"] .home-hero-content { background: linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0.88) 72px, #000 100%); }
+html[data-mono="1"] .read-row, html[data-mono="1"] .lnp-upnext, html[data-mono="1"] .pill, html[data-mono="1"] .find-input { background: #FFF; color: #000; border: 1.5px solid #000; }
+html[data-mono="1"] .pill[aria-pressed="true"], html[data-mono="1"] .queue-pos { background: #000; color: #FFF; }
+html[data-mono="1"] .find-hit mark { background: #000; color: #FFF; }
+html[data-mono="1"] .listen-track-btn.is-playing .ltb-desc { color: #FFF; }
+html[data-mono="1"] .toast { border: 1px solid #FFF; }
+html[data-mono="1"] .inst-note { border: 1px solid #000; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="hny-mark" viewBox="0 0 100 100"><path d="M50 8 L86.4 29 V71 L50 92 L13.6 71 V29 Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M24 48.6 C33 40 41 40 50 47 S67 56 76 48.6 V65 L50 80 L24 65 Z" fill="currentColor"/></symbol>
+  <defs><mask id="hny-words-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><g fill="#000" stroke="#000" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="13" r="1.9" stroke="none"/><path d="M8.3 13.2C8.1 10.8 9.1 9.2 11 8.5" fill="none"/><circle cx="14.7" cy="13" r="1.9" stroke="none"/><path d="M13 13.2C12.8 10.8 13.8 9.2 15.7 8.5" fill="none"/></g></mask></defs>
+  <symbol id="hny-words" viewBox="0 0 24 24"><path d="M8.26 18.89A8.6 8.6 0 1 0 4.71 15.34L3.4 20.6Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><g fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="13" r="1.85" stroke="none"/><path d="M8.3 13.2C8.1 10.8 9.1 9.2 11 8.5" fill="none"/><circle cx="14.7" cy="13" r="1.85" stroke="none"/><path d="M13 13.2C12.8 10.8 13.8 9.2 15.7 8.5" fill="none"/></g></symbol>
+  <symbol id="hny-words-on" viewBox="0 0 24 24"><path d="M8.26 18.89A8.6 8.6 0 1 0 4.71 15.34L3.4 20.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" mask="url(#hny-words-cut)"/></symbol>
+</svg>
+<!-- ── Splash: once a day (html.hny-splash, set in the head). The cell is drawn, then fills with honey. ── -->
+<div id="splash" class="splash" role="presentation" aria-hidden="true">
+  <div class="splash-stage">
+    <div class="splash-bloom"></div>
+    <svg class="splash-mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <clipPath id="sp-clip"><path d="M50 20 L76 35 V65 L50 80 L24 65 V35 Z"/></clipPath>
+      <g clip-path="url(#sp-clip)"><path class="sp-honey" fill="currentColor" stroke="none" d="M20 47 C30 38 40 38 50 47 S70 56 80 47 V84 H20 Z"/></g>
+      <path class="sp-cell" pathLength="1" d="M50 8 L86.4 29 V71 L50 92 L13.6 71 V29 Z"/>
+    </svg>
+  </div>
+  <div class="splash-title">Honey</div>
+</div>
+<script>
+(function () {
+  var root = document.documentElement, splash = document.getElementById('splash');
+  if (!root.classList.contains('hny-splash')) { splash.parentNode.removeChild(splash); return; }
+  try { var d = new Date(); localStorage.setItem('honey-splash-date', d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()); } catch (e) {}
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.body.style.overflow = 'hidden';
+  function done() {
+    splash.classList.add('hide');
+    document.body.style.overflow = '';
+    root.classList.remove('hny-splash');
+    splash.style.display = 'flex';                    // keep it on screen while it fades
+    setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 800);
+  }
+  if (reduce) { splash.classList.add('still'); setTimeout(done, 1100); return; }
+  splash.classList.add('run');
+  setTimeout(function () { splash.classList.add('burst'); }, 2300);
+  setTimeout(done, 3000);
+})();
+</script>
+
+<header class="top-app-bar">
+  <button class="app-mark-btn" type="button" title="Home" aria-label="Home" onclick="goToTab('home')">
+    <svg class="app-mark" aria-hidden="true" focusable="false"><use href="#hny-mark"/></svg>
+  </button>
+  <span class="app-title"><span class="app-title-a">Honey</span><span class="app-title-b">Readings &amp; Songs</span></span>
+  <span class="header-actions">
+    <button class="icon-btn" id="header-menu-btn" type="button" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false" onclick="toggleHeaderMenu()">
+      <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+    </button>
+  </span>
+</header>
+
+<div class="header-menu" id="headerMenu" role="menu" aria-label="App menu">
+  <button class="header-menu-item" id="monoMenuItem" type="button" role="menuitem" onclick="toggleMono()">
+    <span class="material-symbols-rounded" aria-hidden="true">contrast</span><span class="header-menu-label">Colorblind Mode</span>
+  </button>
+  <button class="header-menu-item" id="installMenuItem" type="button" role="menuitem" onclick="openInstall()">
+    <span class="material-symbols-rounded" aria-hidden="true">install_mobile</span><span class="header-menu-label">Download the App</span>
+  </button>
+</div>
+
+<main class="content">
+
+  <!-- ── HOME ── -->
+  <section class="section active" id="section-home" data-section="home">
+    <div class="home-hero">
+      <div class="home-hero-bg"><svg class="hero-comb" viewBox="0 0 900 1100" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="hca" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F0C77F"/><stop offset="1" stop-color="#CB9749"/></linearGradient>
+<linearGradient id="hcb" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#A9622C"/><stop offset="1" stop-color="#D59A4C"/></linearGradient>
+<linearGradient id="hcc" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#6B3019"/><stop offset="1" stop-color="#B26A31"/></linearGradient>
+<linearGradient id="hcd" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#351716"/><stop offset="1" stop-color="#7A3A1B"/></linearGradient>
+<linearGradient id="hcw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8BC72"/><stop offset="0.6" stop-color="#C17E40"/><stop offset="1" stop-color="#53251F"/></linearGradient>
+<linearGradient id="hcr" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="330"><stop offset="0" stop-color="#F3CC85"/><stop offset="0.55" stop-color="#DDA04C"/><stop offset="1" stop-color="#B86F30"/></linearGradient>
+<polygon id="hcx" points="0.0,-61.0 52.8,-30.5 52.8,30.5 0.0,61.0 -52.8,30.5 -52.8,-30.5"/>
+</defs>
+<rect width="900" height="1100" fill="url(#hcw)"/>
+<use href="#hcx" x="0" y="10" fill="url(#hca)"/><use href="#hcx" x="114" y="10" fill="url(#hca)"/><use href="#hcx" x="229" y="10" fill="url(#hcb)"/><use href="#hcx" x="343" y="10" fill="url(#hcb)"/><use href="#hcx" x="457" y="10" fill="url(#hcb)"/><use href="#hcx" x="572" y="10" fill="url(#hcc)"/><use href="#hcx" x="686" y="10" fill="url(#hcb)"/><use href="#hcx" x="800" y="10" fill="url(#hcc)"/><use href="#hcx" x="915" y="10" fill="url(#hcb)"/><use href="#hcx" x="57" y="109" fill="url(#hcc)"/><use href="#hcx" x="171" y="109" fill="url(#hcc)"/><use href="#hcx" x="286" y="109" fill="url(#hcb)"/><use href="#hcx" x="400" y="109" fill="url(#hca)"/><use href="#hcx" x="514" y="109" fill="url(#hcb)"/><use href="#hcx" x="629" y="109" fill="url(#hca)"/><use href="#hcx" x="743" y="109" fill="url(#hca)"/><use href="#hcx" x="857" y="109" fill="url(#hcb)"/><use href="#hcx" x="972" y="109" fill="url(#hcc)"/><use href="#hcx" x="0" y="208" fill="url(#hca)"/><use href="#hcx" x="114" y="208" fill="url(#hca)"/><use href="#hcx" x="229" y="208" fill="url(#hca)"/><use href="#hcx" x="343" y="208" fill="url(#hcc)"/><use href="#hcx" x="457" y="208" fill="url(#hcb)"/><use href="#hcx" x="572" y="208" fill="url(#hcb)"/><use href="#hcx" x="686" y="208" fill="url(#hcb)"/><use href="#hcx" x="800" y="208" fill="url(#hcb)"/><use href="#hcx" x="915" y="208" fill="url(#hcb)"/><use href="#hcx" x="57" y="307" fill="url(#hcc)"/><use href="#hcx" x="171" y="307" fill="url(#hcb)"/><use href="#hcx" x="286" y="307" fill="url(#hca)"/><use href="#hcx" x="400" y="307" fill="url(#hca)"/><use href="#hcx" x="514" y="307" fill="url(#hca)"/><use href="#hcx" x="629" y="307" fill="url(#hcc)"/><use href="#hcx" x="743" y="307" fill="url(#hcc)"/><use href="#hcx" x="857" y="307" fill="url(#hcb)"/><use href="#hcx" x="972" y="307" fill="url(#hcc)"/><use href="#hcx" x="0" y="406" fill="url(#hcc)"/><use href="#hcx" x="114" y="406" fill="url(#hcc)"/><use href="#hcx" x="229" y="406" fill="url(#hcb)"/><use href="#hcx" x="343" y="406" fill="url(#hcc)"/><use href="#hcx" x="457" y="406" fill="url(#hcb)"/><use href="#hcx" x="572" y="406" fill="url(#hcc)"/><use href="#hcx" x="686" y="406" fill="url(#hcb)"/><use href="#hcx" x="800" y="406" fill="url(#hcc)"/><use href="#hcx" x="915" y="406" fill="url(#hcc)"/><use href="#hcx" x="57" y="505" fill="url(#hcc)"/><use href="#hcx" x="171" y="505" fill="url(#hcc)"/><use href="#hcx" x="286" y="505" fill="url(#hcb)"/><use href="#hcx" x="400" y="505" fill="url(#hcd)"/><use href="#hcx" x="514" y="505" fill="url(#hcb)"/><use href="#hcx" x="629" y="505" fill="url(#hcd)"/><use href="#hcx" x="743" y="505" fill="url(#hcc)"/><use href="#hcx" x="857" y="505" fill="url(#hca)"/><use href="#hcx" x="972" y="505" fill="url(#hca)"/><use href="#hcx" x="0" y="604" fill="url(#hcc)"/><use href="#hcx" x="114" y="604" fill="url(#hca)"/><use href="#hcx" x="229" y="604" fill="url(#hcc)"/><use href="#hcx" x="343" y="604" fill="url(#hcd)"/><use href="#hcx" x="457" y="604" fill="url(#hcb)"/><use href="#hcx" x="572" y="604" fill="url(#hcc)"/><use href="#hcx" x="686" y="604" fill="url(#hcc)"/><use href="#hcx" x="800" y="604" fill="url(#hcd)"/><use href="#hcx" x="915" y="604" fill="url(#hcc)"/><use href="#hcx" x="57" y="703" fill="url(#hcc)"/><use href="#hcx" x="171" y="703" fill="url(#hcb)"/><use href="#hcx" x="286" y="703" fill="url(#hcb)"/><use href="#hcx" x="400" y="703" fill="url(#hcb)"/><use href="#hcx" x="514" y="703" fill="url(#hcb)"/><use href="#hcx" x="629" y="703" fill="url(#hcb)"/><use href="#hcx" x="743" y="703" fill="url(#hcc)"/><use href="#hcx" x="857" y="703" fill="url(#hcc)"/><use href="#hcx" x="972" y="703" fill="url(#hcc)"/><use href="#hcx" x="0" y="802" fill="url(#hcc)"/><use href="#hcx" x="114" y="802" fill="url(#hcd)"/><use href="#hcx" x="229" y="802" fill="url(#hcb)"/><use href="#hcx" x="343" y="802" fill="url(#hcd)"/><use href="#hcx" x="457" y="802" fill="url(#hcc)"/><use href="#hcx" x="572" y="802" fill="url(#hcb)"/><use href="#hcx" x="686" y="802" fill="url(#hcc)"/><use href="#hcx" x="800" y="802" fill="url(#hcb)"/><use href="#hcx" x="915" y="802" fill="url(#hcc)"/><use href="#hcx" x="57" y="901" fill="url(#hcc)"/><use href="#hcx" x="171" y="901" fill="url(#hcc)"/><use href="#hcx" x="286" y="901" fill="url(#hcc)"/><use href="#hcx" x="400" y="901" fill="url(#hcc)"/><use href="#hcx" x="514" y="901" fill="url(#hcc)"/><use href="#hcx" x="629" y="901" fill="url(#hcb)"/><use href="#hcx" x="743" y="901" fill="url(#hcb)"/><use href="#hcx" x="857" y="901" fill="url(#hcd)"/><use href="#hcx" x="972" y="901" fill="url(#hcc)"/><use href="#hcx" x="0" y="1000" fill="url(#hcc)"/><use href="#hcx" x="114" y="1000" fill="url(#hcc)"/><use href="#hcx" x="229" y="1000" fill="url(#hcd)"/><use href="#hcx" x="343" y="1000" fill="url(#hcc)"/><use href="#hcx" x="457" y="1000" fill="url(#hcd)"/><use href="#hcx" x="572" y="1000" fill="url(#hcc)"/><use href="#hcx" x="686" y="1000" fill="url(#hcc)"/><use href="#hcx" x="800" y="1000" fill="url(#hcc)"/><use href="#hcx" x="915" y="1000" fill="url(#hcd)"/><use href="#hcx" x="57" y="1099" fill="url(#hcd)"/><use href="#hcx" x="171" y="1099" fill="url(#hcb)"/><use href="#hcx" x="286" y="1099" fill="url(#hcc)"/><use href="#hcx" x="400" y="1099" fill="url(#hcb)"/><use href="#hcx" x="514" y="1099" fill="url(#hcd)"/><use href="#hcx" x="629" y="1099" fill="url(#hcc)"/><use href="#hcx" x="743" y="1099" fill="url(#hcc)"/><use href="#hcx" x="857" y="1099" fill="url(#hcc)"/><use href="#hcx" x="972" y="1099" fill="url(#hcc)"/>
+<g><use class="hc-glow" href="#hcx" x="457" y="10" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="57" y="109" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="514" y="109" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="572" y="208" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="686" y="208" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="800" y="208" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="629" y="307" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="743" y="307" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="229" y="406" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="457" y="406" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="686" y="406" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="915" y="406" fill="#F6D28E"/><use class="hc-glow" href="#hcx" x="572" y="604" fill="#F6D28E"/></g>
+<path d="M0,-10 L0,96 C35,96 35,150 70,150 C99,150 99,92 128,92 C162,92 162,270 196,270 C229,270 229,104 262,104 C296,104 296,128 330,128 C364,128 364,74 398,74 C434,74 434,196 470,196 C505,196 505,88 540,88 C576,88 576,118 612,118 C642,118 642,80 672,80 C707,80 707,330 742,330 C774,330 774,98 806,98 C853,98 853,140 900,140 L900,-10 Z" transform="translate(0,9)" fill="#351716" opacity="0.28"/>
+<path d="M0,-10 L0,96 C35,96 35,150 70,150 C99,150 99,92 128,92 C162,92 162,270 196,270 C229,270 229,104 262,104 C296,104 296,128 330,128 C364,128 364,74 398,74 C434,74 434,196 470,196 C505,196 505,88 540,88 C576,88 576,118 612,118 C642,118 642,80 672,80 C707,80 707,330 742,330 C774,330 774,98 806,98 C853,98 853,140 900,140 L900,-10 Z" fill="url(#hcr)"/>
+<g fill="none" stroke="#FFF3D6" stroke-linecap="round" stroke-width="7" opacity="0.75"><path d="M183,214 Q184,240 191,252"/><path d="M727,262 Q728,296 736,312"/><path d="M458,150 Q459,170 465,180"/><path d="M60,120 Q62,132 67,137"/></g>
+</svg></div>
+      <div class="home-hero-content">
+        <div class="hero-eyebrow">In her own voice</div>
+        <h1 class="hero-h1">Honey</h1>
+        <p class="hero-lead">“Sweeter also than honey and drippings of the honeycomb.”<span class="hero-cite">Psalm 19:10</span></p>
+      </div>
+    </div>
+    <div class="home-walk">
+      <div class="eyebrow eyebrow--rule">How to use this app</div>
+      <div class="walk-list">
+        <div class="card walk-card">
+          <span class="material-symbols-rounded walk-icon" aria-hidden="true">menu_book</span>
+          <div class="walk-step">01</div>
+          <h2 class="walk-title">Scripture</h2>
+          <p class="walk-desc">Psalms, John, Ephesians and James, with the words of every reading written out.</p>
+          <button class="btn btn-main" type="button" aria-label="Open Scripture" onclick="goToTab('scripture')">Open <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+        </div>
+        <div class="card walk-card">
+          <span class="material-symbols-rounded walk-icon" aria-hidden="true">headphones</span>
+          <div class="walk-step">02</div>
+          <h2 class="walk-title">Listen to Honey</h2>
+          <p class="walk-desc">Play a recording, follow along with the words, and choose what plays next.</p>
+          <button class="btn btn-main" type="button" aria-label="Open Listen" onclick="goToTab('listen')">Open <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+        </div>
+        <div class="card walk-card">
+          <span class="material-symbols-rounded walk-icon" aria-hidden="true">music_note</span>
+          <div class="walk-step">03</div>
+          <h2 class="walk-title">Songs</h2>
+          <p class="walk-desc">The songs Honey made for each grandchild, and three more.</p>
+          <button class="btn btn-main" type="button" aria-label="Open Songs" onclick="goToTab('songs')">Open <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+        </div>
+        <div class="card walk-card">
+          <span class="material-symbols-rounded walk-icon" aria-hidden="true">search</span>
+          <div class="walk-step">04</div>
+          <h2 class="walk-title">Find a verse</h2>
+          <p class="walk-desc">Look up a word or phrase, then tap it to hear Honey read it.</p>
+          <button class="btn btn-main" type="button" aria-label="Open Find" onclick="goToTab('find')">Open <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="home-install" id="homeInstallBtn">
+      <button class="btn btn-main" type="button" onclick="openInstall()">
+        <span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Download the App
+      </button>
+    </div>
+  </section>
+
+  <!-- ── SCRIPTURE ── -->
+  <section class="section" id="section-scripture" data-section="scripture">
+    <div class="section-inner section-inner--pad">
+      <div class="listen-head">
+        <div class="eyebrow">Scripture</div>
+        <h2 class="display">Read along</h2>
+        <p class="lead">Choose a book, then a passage.</p>
+      </div>
+      <div class="book-picker" id="scriptBooks" role="group" aria-label="Choose a book"></div>
+      <div class="listen-card">
+        <div class="listen-card-head">
+          <h3 class="listen-book-title" id="scriptTitle"></h3>
+          <span class="listen-count" id="scriptCount"></span>
+        </div>
+        <div class="listen-tracks" id="scriptList"></div>
+      </div>
+      <p class="credit">Honey reads from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. All rights reserved.</p>
+    </div>
+  </section>
+
+  <!-- ── LISTEN ── -->
+  <section class="section" id="section-listen" data-section="listen">
+    <div class="section-inner section-inner--pad">
+      <div class="listen-head">
+        <div class="eyebrow">Listen</div>
+        <h2 class="display">Hear Honey</h2>
+        <p class="lead">Tap a recording to play it. Tap <span class="material-symbols-rounded" style="font-size:20px;vertical-align:-4px" aria-hidden="true">playlist_add</span><span class="sr-only">the add button</span> to line it up next.</p>
+      </div>
+      <div class="book-picker" id="listenColls" role="group" aria-label="Choose a collection"></div>
+      <div class="listen-player idle" id="listenNowPlaying">
+        <div class="lnp-main">
+          <button class="lnp-collapse" id="lnpCollapse" type="button" onclick="closeWords()" aria-label="Back to the player" title="Back to the player"><span class="lnp-collapse-ic" aria-hidden="true"><span class="material-symbols-rounded">keyboard_arrow_down</span></span><span class="lnp-collapse-txt"><span class="lnp-collapse-ch" id="lnpCollapseCh"></span><span class="lnp-collapse-t" id="lnpCollapseT"></span></span></button>
+          <div class="lnp-eyebrow"><span class="material-symbols-rounded" aria-hidden="true">graphic_eq</span><span id="lnpEyebrowText">Player</span></div>
+          <div class="lnp-title" id="lnpTitle" aria-live="polite">Tap a recording to begin</div>
+          <div id="lnpControls" data-track-id="">
+            <div class="audio-controls">
+              <button class="ap-skip" id="lnpPrev" type="button" onclick="listenSkip(-1)" aria-label="Previous recording" disabled><span class="material-symbols-rounded" aria-hidden="true">skip_previous</span></button>
+              <button class="ap-jump" type="button" onclick="jumpAudio(currentAudioId,-10)" aria-label="Back 10 seconds"><span class="material-symbols-rounded" aria-hidden="true">replay_10</span></button>
+              <button class="play-btn" id="lnpPlay" type="button" onclick="togglePlay(currentAudioId)" aria-label="Play"><span class="material-symbols-rounded ap-icon" aria-hidden="true">play_arrow</span></button>
+              <button class="ap-jump" type="button" onclick="jumpAudio(currentAudioId,10)" aria-label="Forward 10 seconds"><span class="material-symbols-rounded" aria-hidden="true">forward_10</span></button>
+              <button class="ap-skip" id="lnpNext" type="button" onclick="listenSkip(1)" aria-label="Next recording" disabled><span class="material-symbols-rounded" aria-hidden="true">skip_next</span></button>
+            </div>
+            <div class="audio-progress-wrap">
+              <div class="progress-bar-track" id="lnpSeek" role="slider" aria-label="Position in recording" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" onpointerdown="startSeekDrag(event,currentAudioId)" onkeydown="seekKey(event,currentAudioId)"><div class="progress-bar-fill ap-fill"></div></div>
+              <div class="time-display"><span class="ap-elapsed">0:00</span><span class="ap-duration">&mdash;</span></div>
+            </div>
+          </div>
+          <p class="lnp-note" id="lnpNote" role="status"></p>
+          <button class="lnp-upnext" id="lnpUpNext" type="button" onclick="openNextSheet()" aria-haspopup="dialog">
+            <span class="lnp-upnext-txt" id="lnpUpNextText"></span>
+            <span class="lnp-upnext-go">Change<span class="material-symbols-rounded" aria-hidden="true">expand_less</span></span>
+          </button>
+        </div>
+        <div class="lnp-tools">
+          <button class="lnp-words-btn" id="lnpWordsBtn" type="button" onclick="toggleWords()" aria-pressed="false" aria-controls="lnpWords" aria-label="Show the words" title="Show the words"><svg class="lnp-words-icon wi-off" aria-hidden="true" focusable="false"><use href="#hny-words"/></svg><svg class="lnp-words-icon wi-on" aria-hidden="true" focusable="false"><use href="#hny-words-on"/></svg></button>
+          <div class="speed-menu">
+            <button class="speed-toggle" type="button" onclick="toggleSpeedMenu(this)" aria-label="Playback speed" aria-haspopup="true" aria-expanded="false"><span class="speed-cur">1&times;</span><span class="material-symbols-rounded speed-caret" aria-hidden="true">expand_more</span></button>
+            <div class="speed-pop" role="menu" aria-label="Playback speed">
+              <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="0.8" onclick="setRate(0.8)">0.8&times;</button>
+              <button class="speed-opt ap-rate active" type="button" role="menuitemradio" aria-checked="true" data-rate="1" onclick="setRate(1)">1&times;</button>
+              <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="1.2" onclick="setRate(1.2)">1.2&times;</button>
+              <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="1.5" onclick="setRate(1.5)">1.5&times;</button>
+            </div>
+          </div>
+        </div>
+        <div class="lnp-words" id="lnpWords" role="region" aria-label="The words of this recording">
+          <div class="lw-scroll" id="lwScroll" tabindex="0"><div class="lw-page" id="lwPage"></div></div>
+          <button class="lw-follow" id="lwFollow" type="button" onclick="wordsFollow()"><span class="material-symbols-rounded" aria-hidden="true">arrow_downward</span><span>Follow along</span></button>
+        </div>
+      </div>
+      <div class="listen-card">
+        <div class="listen-card-head">
+          <h3 class="listen-book-title" id="listenCollTitle"></h3>
+          <span class="listen-count" id="listenCollCount"></span>
+        </div>
+        <div class="listen-tracks" id="listenTracks" aria-label="Recordings"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SONGS ── -->
+  <section class="section" id="section-songs" data-section="songs">
+    <div class="section-inner section-inner--pad">
+      <div class="listen-head">
+        <div class="eyebrow">Songs</div>
+        <h2 class="display">Sung by Honey</h2>
+        <p class="lead">One song for each grandchild, and three more.</p>
+      </div>
+      <div class="song-list" id="songList"></div>
+    </div>
+  </section>
+
+  <!-- ── FIND ── -->
+  <section class="section" id="section-find" data-section="find">
+    <div class="section-inner section-inner--pad">
+      <div class="listen-head">
+        <div class="eyebrow">Find</div>
+        <h2 class="display">Find a verse</h2>
+        <p class="lead">Type any words you remember. Tap a result to hear it.</p>
+      </div>
+      <div class="find-box">
+        <span class="material-symbols-rounded" aria-hidden="true">search</span>
+        <input class="find-input" id="findInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="A word or phrase" aria-label="Find a word or phrase">
+      </div>
+      <div class="find-tries" id="findTries" aria-label="Try one of these"></div>
+      <div id="findOut" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" aria-label="Primary">
+  <!-- .rail-head and .rail-foot show only when the bottom nav becomes the left rail (≥ 744 × 500) -->
+  <div class="rail-head">
+    <button class="icon-btn rail-toggle" id="railToggle" type="button" aria-expanded="false" aria-label="Expand navigation" title="Expand navigation ( [ )" onclick="toggleRail()">
+      <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+    </button>
+    <button class="rail-brand" type="button" aria-label="Home" onclick="goToTab('home')">
+      <svg class="rail-mark" aria-hidden="true" focusable="false"><use href="#hny-mark"/></svg>
+      <span class="rail-word"><span class="rail-word-a">Honey</span><span class="rail-word-b">Readings &amp; Songs</span></span>
+    </button>
+  </div>
+  <button class="nav-tab active" type="button" data-section="home" aria-label="Home" aria-current="page">
+    <div class="nav-indicator"></div>
+    <svg class="nav-icon" aria-hidden="true" focusable="false"><use href="#hny-mark"/></svg>
+    <span class="nav-label">Home</span>
+  </button>
+  <button class="nav-tab" type="button" data-section="scripture" aria-label="Scripture">
+    <div class="nav-indicator"></div>
+    <span class="material-symbols-rounded" aria-hidden="true">menu_book</span>
+    <span class="nav-label">Scripture</span>
+  </button>
+  <button class="nav-tab nav-tab--feature" type="button" data-section="listen" aria-label="Listen">
+    <div class="nav-indicator"></div>
+    <span class="material-symbols-rounded" aria-hidden="true">headphones</span>
+    <span class="nav-label">Listen</span>
+  </button>
+  <button class="nav-tab" type="button" data-section="songs" aria-label="Songs">
+    <div class="nav-indicator"></div>
+    <span class="material-symbols-rounded" aria-hidden="true">music_note</span>
+    <span class="nav-label">Songs</span>
+  </button>
+  <button class="nav-tab" type="button" data-section="find" aria-label="Find">
+    <div class="nav-indicator"></div>
+    <span class="material-symbols-rounded" aria-hidden="true">search</span>
+    <span class="nav-label">Find</span>
+  </button>
+  <div class="rail-foot">
+    <button class="rail-util" id="railMono" type="button" aria-pressed="false" onclick="toggleMono()">
+      <span class="material-symbols-rounded" aria-hidden="true">contrast</span><span class="rail-util-label">Colorblind Mode</span>
+    </button>
+    <button class="rail-util" id="railInstall" type="button" onclick="openInstall()">
+      <span class="material-symbols-rounded" aria-hidden="true">install_mobile</span><span class="rail-util-label">Download the App</span>
+    </button>
+  </div>
+</nav>
+<div class="rail-scrim" id="railScrim" aria-hidden="true"></div>
+
+<!-- ── Bottom sheet (choose what plays next) ── -->
+<div class="hny-sheet-overlay" id="hny-sheet-overlay" aria-hidden="true">
+  <div class="hny-sheet" id="hny-sheet" role="dialog" aria-modal="true" aria-labelledby="hny-sheet-title" tabindex="-1">
+    <div class="hny-sheet-drag" aria-hidden="true"></div>
+    <div class="hny-sheet-header">
+      <span class="material-symbols-rounded hny-sheet-icon" aria-hidden="true">queue_music</span>
+      <h2 class="hny-sheet-title" id="hny-sheet-title">Up Next</h2>
+      <button class="icon-btn" type="button" data-sheet-close title="Close" aria-label="Close" onclick="closeSheet()">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <div class="hny-sheet-body" id="hny-sheet-body"></div>
+  </div>
+</div>
+
+<!-- ── Reading page ── -->
+<div id="reader-page" class="page-overlay" role="dialog" aria-modal="true" aria-labelledby="readerTitle" aria-hidden="true">
+  <div class="page-app-bar">
+    <button class="icon-btn" id="reader-back" type="button" onclick="closeReader()" aria-label="Back">
+      <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+    </button>
+    <span class="page-app-bar-title" id="readerBar"></span>
+  </div>
+  <div id="reader-body"><article class="page-inner reader-inner" id="readerInner"></article></div>
+</div>
+
+<!-- ── Download the App ── -->
+<div id="install-page" class="page-overlay" role="dialog" aria-modal="true" aria-labelledby="install-page-title" aria-hidden="true">
+  <div class="page-app-bar">
+    <button class="icon-btn" id="install-page-back" type="button" onclick="closeInstall()" aria-label="Back">
+      <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+    </button>
+    <span class="page-app-bar-title">Download the App</span>
+  </div>
+  <div id="install-body">
+    <div class="page-inner install-inner">
+      <div class="guide-eyebrow">Honey</div>
+      <h1 class="guide-display" id="install-page-title">Download the App</h1>
+      <div class="inst-native" id="install-native" hidden>
+        <button class="btn btn-main inst-install-btn" type="button" onclick="installNative()">
+          <span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Install Now
+        </button>
+        <p class="inst-p">Your browser can install it in one tap, or you can follow the steps below.</p>
+      </div>
+      <div class="inst-step">
+        <div class="inst-head"><span class="inst-num">01</span><span class="inst-q">Open the Share menu</span></div>
+        <p class="inst-p">In Safari, tap <strong>Share</strong>, the square with the arrow. It is at the bottom of the screen or inside the <strong>&middot;&middot;&middot;</strong> menu. Then tap <strong>View More</strong> if you see it.</p>
+      </div>
+      <div class="inst-step">
+        <div class="inst-head"><span class="inst-num">02</span><span class="inst-q">Add to Home Screen</span></div>
+        <p class="inst-p">Near the foot of the list, tap <strong>Add to Home Screen</strong>.</p>
+      </div>
+      <div class="inst-step">
+        <div class="inst-head"><span class="inst-num">03</span><span class="inst-q">Tap Add</span></div>
+        <p class="inst-p">Leave <strong>Open as Web App</strong> switched on, then tap <strong>Add</strong>. The honeycomb appears on your Home Screen as <strong>Honey</strong>.</p>
+      </div>
+      <p class="inst-note">Using Chrome on your iPhone? The same option is in its Share menu. If this page opened inside Messages or Mail, open it in Safari first. On Android, look for <strong>Install app</strong> in the browser menu. The words work without a connection. The recordings need one.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ══ Honey ══ Shell, player and read-along lifted from the Harry Potter app (tools/fork-hp.py);
+   collections, Up Next, reading page, songs and search are Honey's own.
+   Storage, all prefixed because every joe-ray-sites app shares one origin:
+   honey_progress {id:{p,d,done}} · honey_last {t,a} · honey_queue [ids] · honey-coll · honey-book ·
+   honey-listen-rate · honey-mono · honey-rail · honey-splash-date */
+
+/* @tracks — from publish/assets/tracks.json (tools/build-words.py); w:1 = its words are in assets/transcripts.json */
+var HONEY = {books:[{"id":"psalm","n":"Psalms"},{"id":"john","n":"John"},{"id":"ephesians","n":"Ephesians"},{"id":"james","n":"James"},{"id":"song","n":"Songs"}], tracks:[
+  {"id":"psalm-001-003","c":"psalm","n":"Psalms 1–3","s":"Two ways, the Lord’s king, a shield","d":180.2,"w":1},
+  {"id":"psalm-004-005","c":"psalm","n":"Psalms 4–5","s":"Peace at night, prayer in the morning","d":150.0,"w":1},
+  {"id":"psalm-006-008","c":"psalm","n":"Psalms 6–8","s":"Mercy, a righteous judge, a majestic name","d":240.2,"w":1},
+  {"id":"psalm-009","c":"psalm","n":"Psalm 9","s":"Thanks with a whole heart","d":129.2,"w":1},
+  {"id":"psalm-010","c":"psalm","n":"Psalm 10","s":"Why do you stand far away?","d":133.4,"w":1},
+  {"id":"psalm-011-013","c":"psalm","n":"Psalms 11–13","s":"Refuge, pure words, how long?","d":157.8,"w":1},
+  {"id":"psalm-014","c":"psalm","n":"Psalms 14–16","s":"Who may dwell on the holy hill","d":181.7,"w":1},
+  {"id":"psalm-015-016","c":"psalm","n":"Psalms 15–16","s":"The path of life","d":122.8,"w":1},
+  {"id":"psalm-017","c":"psalm","n":"Psalm 17","s":"The shadow of your wings","d":116.2,"w":1},
+  {"id":"psalm-018-01","c":"psalm","n":"Psalm 18:1–15","s":"My rock and my fortress","d":111.5,"w":1},
+  {"id":"psalm-018-16","c":"psalm","n":"Psalm 18:16–50","s":"Drawn out of many waters","d":227.4,"w":1},
+  {"id":"psalm-019","c":"psalm","n":"Psalm 19","s":"Sweeter than honey","d":110.0,"w":1},
+  {"id":"psalm-020","c":"psalm","n":"Psalm 20","s":"In the day of trouble","d":60.1,"w":1},
+  {"id":"psalm-021","c":"psalm","n":"Psalm 21","s":"The king rejoices","d":91.4,"w":1},
+  {"id":"psalm-023","c":"psalm","n":"Psalm 23","s":"The Lord is my shepherd","d":45.6,"w":1},
+  {"id":"john-01","c":"john","n":"John 1","s":"In the beginning was the Word","d":395.7,"w":1},
+  {"id":"john-02","c":"john","n":"John 2","s":"A wedding at Cana, the temple cleared","d":196.2,"w":1},
+  {"id":"john-03","c":"john","n":"John 3","s":"Nicodemus comes by night","d":296.0,"w":1},
+  {"id":"john-04-01","c":"john","n":"John 4:1–30","s":"The woman at the well","d":237.1,"w":1},
+  {"id":"john-04-31","c":"john","n":"John 4:31–54","s":"The harvest, and an official’s son","d":193.6,"w":1},
+  {"id":"john-05-01","c":"john","n":"John 5:1–18","s":"Healing at the pool","d":133.5,"w":1},
+  {"id":"john-05-19","c":"john","n":"John 5:19–24","s":"The Father and the Son","d":64.0,"w":1},
+  {"id":"john-05-30","c":"john","n":"John 5:25–47","s":"Witnesses to Jesus","d":175.7,"w":1},
+  {"id":"john-06-01","c":"john","n":"John 6:1–15","s":"Five loaves and two fish","d":120.6,"w":1},
+  {"id":"john-06-16","c":"john","n":"John 6:16–21","s":"Jesus walks on water","d":44.0,"w":1},
+  {"id":"john-06-60","c":"john","n":"John 6:60–71","s":"Words of eternal life","d":92.5,"w":1},
+  {"id":"john-07-01","c":"john","n":"John 7:1–24","s":"At the Feast of Booths","d":162.1,"w":1},
+  {"id":"john-07-25","c":"john","n":"John 7:25–31","s":"Can this be the Christ?","d":59.5,"w":1},
+  {"id":"john-07-32","c":"john","n":"John 7:32–52","s":"Rivers of living water","d":146.1,"w":1},
+  {"id":"john-08-01","c":"john","n":"John 8:1–11","s":"The first stone","d":88.3,"w":1},
+  {"id":"john-08-12","c":"john","n":"John 8:12–20","s":"The light of the world","d":78.9,"w":1},
+  {"id":"john-08-21","c":"john","n":"John 8:21–30","s":"From above","d":81.7,"w":1},
+  {"id":"john-08-31","c":"john","n":"John 8:31–47","s":"The truth will set you free","d":144.7,"w":1},
+  {"id":"john-08-48","c":"john","n":"John 8:48–59","s":"Before Abraham was","d":100.9,"w":1},
+  {"id":"john-09","c":"john","n":"John 9","s":"The man born blind","d":318.4,"w":1},
+  {"id":"john-10-01","c":"john","n":"John 10:1–17","s":"The good shepherd","d":129.0,"w":1},
+  {"id":"john-10-17","c":"john","n":"John 10:17–21","s":"He lays down his life","d":44.4,"w":1},
+  {"id":"john-10-22","c":"john","n":"John 10:22–42","s":"My sheep hear my voice","d":143.7,"w":1},
+  {"id":"john-11-01","c":"john","n":"John 11:1–16","s":"Lazarus is ill","d":115.8,"w":1},
+  {"id":"john-11-17","c":"john","n":"John 11:17–27","s":"The resurrection and the life","d":77.5,"w":1},
+  {"id":"john-11-28","c":"john","n":"John 11:28–44","s":"Lazarus, come out","d":138.1,"w":1},
+  {"id":"john-11-45","c":"john","n":"John 11:45–57","s":"The plan against Jesus","d":115.0,"w":1},
+  {"id":"john-12-01","c":"john","n":"John 12:1–8","s":"Mary anoints Jesus","d":70.0,"w":1},
+  {"id":"john-12-09","c":"john","n":"John 12:9–26","s":"Palm branches","d":146.0,"w":1},
+  {"id":"ephesians-1-03","c":"ephesians","n":"Ephesians 1:3–4","s":"Every spiritual blessing","d":23.1,"w":1},
+  {"id":"ephesians-1-05","c":"ephesians","n":"Ephesians 1:5–6","s":"Adopted in love","d":20.9,"w":1},
+  {"id":"ephesians-1-07","c":"ephesians","n":"Ephesians 1:7–10","s":"The riches of his grace","d":33.7,"w":1},
+  {"id":"ephesians-1-11","c":"ephesians","n":"Ephesians 1:11–12","s":"An inheritance","d":24.5,"w":1},
+  {"id":"ephesians-1-03-14","c":"ephesians","n":"Ephesians 1:3–14","s":"The whole passage together","d":98.8,"w":1},
+  {"id":"james-1","c":"james","n":"James 1","s":"Trials, wisdom, doing the word","d":215.2,"w":1},
+  {"id":"james-2","c":"james","n":"James 2","s":"Faith and works","d":215.0,"w":1},
+  {"id":"james-3","c":"james","n":"James 3","s":"The tongue","d":168.6,"w":1},
+  {"id":"james-4","c":"james","n":"James 4","s":"Draw near to God","d":154.7,"w":1},
+  {"id":"james-5","c":"james","n":"James 5","s":"Patience and prayer","d":191.1,"w":1},
+  {"id":"song-cousins","c":"song","n":"The Cousins’ Songs","s":"A song Honey made for each grandchild","d":280.7,"w":1},
+  {"id":"song-rainbow","c":"song","n":"Somewhere Over the Rainbow","s":"Harold Arlen and E. Y. Harburg","d":61.2},
+  {"id":"song-10000-reasons","c":"song","n":"10,000 Reasons (Bless the Lord)","s":"Matt Redman and Jonas Myrin","d":113.8},
+  {"id":"song-that-name","c":"song","n":"There’s Something About That Name","s":"Gloria and William J. Gaither","d":61.2}
+]};
+/* @/tracks */
+var COLLS = HONEY.books, TRACKS = HONEY.tracks;
+var SONG_NOTES = {
+  'song-rainbow': 'By Harold Arlen and E. Y. Harburg.',
+  'song-10000-reasons': 'By Matt Redman and Jonas Myrin.',
+  'song-that-name': 'By Gloria and William J. Gaither.'
+};
+var ESV_CREDIT = 'Honey reads from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. All rights reserved.';
+
+var DESK_MQ = '(min-width: 744px) and (min-height: 500px)';
+var activeSection = 'home';
+var _sheetReturnFocus = null, _sheetCloseTimer = null, _sheetWired = false;
+var _railMode = null;
+var _installPrompt = null, _installReturnFocus = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); _installPrompt = e; _syncInstallNative(); });
+window.addEventListener('appinstalled', function () { _installPrompt = null; _syncInstallNative(); });
+
+var LISTEN_PROGRESS_KEY = 'honey_progress', LISTEN_RATES = [0.8, 1, 1.2, 1.5];
+var listenAudio = null;            // the one audio element, made on the first tap
+var currentAudioId = null;         // recording in the player (may be paused)
+var listenRate = 1;
+var _listenRestored = false;       // saved position applied for the current recording
+var _listenLastSave = 0;
+var _pendingSeek = null;           // where to start once the recording can seek (a tapped word or search result)
+var _queue = [];                   // Up Next, in order
+var _anchor = null;                // the last recording NOT played from Up Next: the list carries on after it
+var _history = [];                 // what played before, for the Previous button
+
+var _byId = {};
+TRACKS.forEach(function (t, i) { t.i = i; _byId[t.id] = t; });
+function listenMeta(id) { return _byId[id] || null; }
+function collName(c) { for (var i = 0; i < COLLS.length; i++) if (COLLS[i].id === c) return COLLS[i].n; return ''; }
+function inColl(c) { return TRACKS.filter(function (t) { return t.c === c; }); }
+function LISTEN_SRC(id) { return 'assets/audio/' + id + '.m4a'; }
+function readStore(k, fallback) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? fallback : v; } catch (e) { return fallback; } }
+function writeStore(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function readPref(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function writePref(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+function _reduceMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function toggleMono() {
+  const on = document.documentElement.getAttribute('data-mono') !== '1';
+  if (on) document.documentElement.setAttribute('data-mono', '1');
+  else document.documentElement.removeAttribute('data-mono');
+  try { localStorage.setItem('honey-mono', on ? '1' : '0'); } catch (e) {}
+  applyThemeMeta();
+  syncMenuLabels();
+}
+function monoIsOn() { return document.documentElement.getAttribute('data-mono') === '1'; }
+function applyThemeMeta() {
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    document.head.appendChild(meta);
+  }
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--hny-chrome').trim();
+  if (c) meta.setAttribute('content', c);
+}
+function _menuLabelEl(item) {
+  if (!item) return null;
+  let el = item.querySelector('.header-menu-label');
+  if (el) return el;
+  const spans = item.querySelectorAll('span:not(.material-symbols-rounded)');
+  return spans.length ? spans[spans.length - 1] : item;
+}
+function isHeaderMenuOpen() {
+  const m = document.getElementById('headerMenu');
+  return !!(m && m.classList.contains('open'));
+}
+function _setMenuExpanded(open) {
+  const btn = document.getElementById('header-menu-btn');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function toggleHeaderMenu(e) {
+  const m = document.getElementById('headerMenu');
+  if (!m) return;
+  // No stopPropagation: the document listener below uses containment, so the
+  // click that opens the menu is neither swallowed nor treated as "outside".
+  const open = m.classList.toggle('open');
+  _setMenuExpanded(open);
+  if (open) syncMenuLabels();
+}
+function closeHeaderMenu() {
+  const m = document.getElementById('headerMenu');
+  if (m) m.classList.remove('open');
+  _setMenuExpanded(false);
+}
+function _onDocumentClick(e) {
+  const menu = document.getElementById('headerMenu');
+  const btn = document.getElementById('header-menu-btn');
+  if (!menu || !menu.classList.contains('open')) return;
+  if (menu.contains(e.target)) return;
+  if (btn && btn.contains(e.target)) return;
+  closeHeaderMenu();
+}
+function _bindUnlessInline(el, handler) {
+  if (el && !el.getAttribute('onclick')) el.addEventListener('click', handler);
+}
+function goToTab(name) {
+  if (typeof name !== 'string' || !/^[a-z][a-z0-9-]*$/.test(name)) return;
+  const tab = document.querySelector('.nav-tab[data-section="' + name + '"]');
+  const sec = document.getElementById('section-' + name);
+  if (!tab || !sec) return;                           // unknown names are ignored
+  document.querySelectorAll('.nav-tab').forEach(function (t) {
+    t.classList.remove('active');
+    t.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.section').forEach(function (s) { s.classList.remove('active'); });
+  tab.classList.add('active');
+  tab.setAttribute('aria-current', 'page');
+  sec.classList.add('active');
+  activeSection = name;
+  closeHeaderMenu();
+  window.scrollTo(0, 0);                              // no behavior:'smooth' (ref L4577)
+  try { document.dispatchEvent(new CustomEvent('hny:tab', { detail: { name: name } })); } catch (e) {}
+}
+function getActiveTab() { return activeSection; }
+function initNav() {
+  const nav = document.querySelector('.bottom-nav') || document;
+  nav.addEventListener('click', function (e) {
+    const tab = e.target && e.target.closest ? e.target.closest('.nav-tab[data-section]') : null;
+    if (!tab || tab.getAttribute('onclick')) return;  // inline-wired tabs handle themselves
+    e.preventDefault();
+    goToTab(tab.getAttribute('data-section'));
+  });
+  const initial = document.querySelector('.nav-tab.active[data-section]');
+  goToTab(initial ? initial.getAttribute('data-section') : 'home');
+  if (!document.querySelector('.section.active')) goToTab('home');
+}
+function isSheetOpen() {
+  const ov = document.getElementById('hny-sheet-overlay');
+  return !!(ov && ov.classList.contains('open') && !ov.classList.contains('closing'));
+}
+function _fitSheets() {
+  const vv = window.visualViewport;
+  document.querySelectorAll('.hny-sheet-overlay, .notes-modal-overlay').forEach(function (ov) {
+    if (!vv || !ov.classList.contains('open')) {
+      ov.style.top = ''; ov.style.bottom = ''; ov.style.height = '';
+      return;
+    }
+    ov.style.top = vv.offsetTop + 'px';
+    ov.style.bottom = 'auto';
+    ov.style.height = vv.height + 'px';
+  });
+}
+function enableSheetDrag(container, grabEls, closeFn) {
+  if (!container || !grabEls || !grabEls.length || typeof closeFn !== 'function') return;
+  let startY = 0, dy = 0, dragging = false, active = false, pid = null;
+  const THRESH = 90;                                   // px pulled before it dismisses
+  function inGrab(t) { return grabEls.some(function (g) { return g && g.contains(t); }); }
+  function reset() { container.style.transition = ''; container.style.transform = ''; }
+  container.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!inGrab(e.target)) return;                      // only from the header / drag handle
+    active = true; dragging = false; startY = e.clientY; dy = 0; pid = e.pointerId;
+  });
+  container.addEventListener('pointermove', function (e) {
+    if (!active || e.pointerId !== pid) return;
+    dy = e.clientY - startY;
+    if (dy < 0) dy = 0;                                 // downward only
+    if (!dragging && dy > 6) { dragging = true; container.style.transition = 'none'; try { container.setPointerCapture(pid); } catch (_) {} }
+    if (dragging) { e.preventDefault(); container.style.transform = 'translateY(' + dy + 'px)'; }
+  });
+  function end(e) {
+    if (!active) return;
+    if (e && e.pointerId != null && pid != null && e.pointerId !== pid) return;
+    active = false;
+    try { container.releasePointerCapture(pid); } catch (_) {}
+    if (!dragging) { pid = null; return; }              // a tap (e.g. a header button) — leave it to the click
+    dragging = false; pid = null;
+    container.style.transition = 'transform 0.26s ease';
+    if (dy > THRESH) {
+      container.style.transform = 'translateY(100%)';
+      setTimeout(function () { closeFn(); reset(); }, 240);
+    } else {
+      container.style.transform = 'translateY(0)';     // snap back
+      setTimeout(reset, 280);
+    }
+  }
+  container.addEventListener('pointerup', end);
+  container.addEventListener('pointercancel', end);
+}
+function openSheet(opts) {
+  opts = opts || {};
+  const ov = document.getElementById('hny-sheet-overlay');
+  const sheet = document.getElementById('hny-sheet');
+  const titleEl = document.getElementById('hny-sheet-title');
+  const body = document.getElementById('hny-sheet-body');
+  if (!ov || !sheet || !titleEl || !body) return;
+  if (_sheetCloseTimer) { clearTimeout(_sheetCloseTimer); _sheetCloseTimer = null; }
+
+  titleEl.textContent = opts.title || '';
+  if (typeof opts.html === 'string') body.innerHTML = opts.html;
+  else if (opts.html && opts.html.nodeType) { body.textContent = ''; body.appendChild(opts.html); }
+  else body.textContent = '';
+  body.scrollTop = 0;
+  sheet.style.transition = ''; sheet.style.transform = '';
+
+  if (!ov.classList.contains('open')) _sheetReturnFocus = document.activeElement;
+  ov.classList.remove('closing');
+  ov.classList.add('open');
+  ov.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(_fitSheets);
+  try { sheet.focus({ preventScroll: true }); } catch (e) {}
+}
+function closeSheet() {
+  const ov = document.getElementById('hny-sheet-overlay');
+  const sheet = document.getElementById('hny-sheet');
+  if (!ov || !ov.classList.contains('open') || ov.classList.contains('closing')) return;
+
+  function done() {
+    _sheetCloseTimer = null;
+    ov.classList.remove('open');
+    ov.classList.remove('closing');
+    ov.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    _fitSheets();
+    const back = _sheetReturnFocus;
+    _sheetReturnFocus = null;
+    if (back && typeof back.focus === 'function' && document.contains(back)) {
+      try { back.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+  // Drag-dismiss already slid the sheet off-screen (enableSheetDrag resets its
+  // inline transform right after calling us) — close instantly like the reference.
+  const dragged = !!(sheet && sheet.style.transform && sheet.style.transform.indexOf('100%') !== -1);
+  if (dragged || _reduceMotion()) { done(); return; }
+  ov.classList.add('closing');
+  _sheetCloseTimer = setTimeout(done, 220);
+}
+function initSheet() {
+  if (_sheetWired) return;                            // drag + viewport listeners attach ONCE
+  const ov = document.getElementById('hny-sheet-overlay');
+  const sheet = document.getElementById('hny-sheet');
+  if (!ov || !sheet) return;
+  _sheetWired = true;
+  if (!sheet.hasAttribute('tabindex')) sheet.setAttribute('tabindex', '-1');
+  if (!sheet.hasAttribute('role')) sheet.setAttribute('role', 'dialog');
+  if (!sheet.hasAttribute('aria-modal')) sheet.setAttribute('aria-modal', 'true');
+  if (!sheet.hasAttribute('aria-labelledby') && document.getElementById('hny-sheet-title')) sheet.setAttribute('aria-labelledby', 'hny-sheet-title');
+  ov.setAttribute('aria-hidden', ov.classList.contains('open') ? 'false' : 'true');
+
+  // Backdrop tap closes (ref L15879 inline onclick="if(event.target===this)…")
+  if (!ov.getAttribute('onclick')) {
+    ov.addEventListener('click', function (e) { if (e.target === ov) closeSheet(); });
+  }
+  // Close button(s)
+  sheet.querySelectorAll('[data-sheet-close]').forEach(function (b) {
+    _bindUnlessInline(b, function () { closeSheet(); });
+  });
+  // Drag-to-dismiss from the handle or the header (ref _wireSheet L11894–11898)
+  const grabEls = ['.hny-sheet-drag', '.hny-sheet-header'].map(function (s) { return sheet.querySelector(s); }).filter(Boolean);
+  enableSheetDrag(sheet, grabEls, closeSheet);
+  // Visual-viewport pinning — bound ONCE (ref L11502–11504)
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', _fitSheets);
+    window.visualViewport.addEventListener('scroll', _fitSheets);
+  }
+}
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  const go = function () {
+    navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('SW reg failed', e); });
+  };
+  if (document.readyState === 'complete') go();
+  else window.addEventListener('load', go, { once: true });
+}
+function isStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    || window.navigator.standalone === true;
+}
+function _syncInstallNative() {
+  var nb = document.getElementById('install-native');
+  if (nb) nb.hidden = !_installPrompt;
+}
+function installPageIsOpen() {
+  var el = document.getElementById('install-page');
+  return !!(el && el.classList.contains('open'));
+}
+function _installFocus(el) {
+  if (!el || typeof el.focus !== 'function') return false;
+  try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) { return false; } }
+  return document.activeElement === el;
+}
+function openInstall() {
+  var el = document.getElementById('install-page');
+  if (!el) return;
+  // remember focus BEFORE the menu closes (the menu item still reads as activeElement here)
+  _installReturnFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+  closeHeaderMenu();
+  _syncInstallNative();
+  var body = document.getElementById('install-body');
+  if (body) body.scrollTop = 0;
+  el.classList.add('open');
+  el.setAttribute('aria-hidden', 'false');
+  document.documentElement.classList.add('install-page-open');
+  var back = document.getElementById('install-page-back');
+  if (!_installFocus(back)) {
+    setTimeout(function () { if (installPageIsOpen()) _installFocus(back); }, 360);
+  }
+}
+function closeInstall() {
+  var el = document.getElementById('install-page');
+  if (!el) return;
+  el.classList.remove('open');
+  el.setAttribute('aria-hidden', 'true');
+  document.documentElement.classList.remove('install-page-open');
+  var target = _installReturnFocus;
+  _installReturnFocus = null;
+  var restored = false;
+  if (target && document.contains(target) && !el.contains(target)) restored = _installFocus(target);
+  // opened from the (now hidden) menu item → fall back to the menu button
+  if (!restored) restored = _installFocus(document.getElementById('header-menu-btn'));
+  if (!restored && document.activeElement && el.contains(document.activeElement)) {
+    try { document.activeElement.blur(); } catch (e) {}
+  }
+}
+function installNative() {
+  if (!_installPrompt) return;
+  var p = _installPrompt;
+  _installPrompt = null;   // prompt() is single-use
+  _syncInstallNative();
+  try {
+    var shown = p.prompt();
+    if (shown && typeof shown.catch === 'function') shown.catch(function () {});
+  } catch (e) { return; }
+  p.userChoice.then(function (c) {
+    if (c && c.outcome === 'accepted') closeInstall();
+  }).catch(function () {});
+}
+function initInstall() {
+  if (!isStandalone()) return;
+  var mi = document.getElementById('installMenuItem');
+  if (mi) mi.style.display = 'none';
+  var hb = document.getElementById('homeInstallBtn');
+  if (hb) hb.style.display = 'none';
+}
+function isDesk() { return !!(window.matchMedia && window.matchMedia(DESK_MQ).matches); }
+function _railModeNow() { return !isDesk() ? 'phone' : (window.innerWidth >= 1024 ? 'push' : 'modal'); }
+function railIsOpen() { return document.documentElement.classList.contains('hny-rail-open'); }
+function _railWanted() {
+  var p = null;
+  try { p = localStorage.getItem('honey-rail'); } catch (e) {}
+  if (p === '1') return true;
+  if (p === '0') return false;
+  return window.innerWidth >= 1200 && window.innerWidth > window.innerHeight;
+}
+function setRail(open, remember) {
+  document.documentElement.classList.toggle('hny-rail-open', !!open);
+  if (remember) { try { localStorage.setItem('honey-rail', open ? '1' : '0'); } catch (e) {} }
+  var btn = document.getElementById('railToggle');
+  if (btn) {
+    var label = open ? 'Collapse navigation' : 'Expand navigation';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label + ' ( [ )');
+    var ic = btn.querySelector('.material-symbols-rounded');
+    if (ic) ic.textContent = open ? 'menu_open' : 'menu';
+  }
+}
+function toggleRail() {
+  if (!isDesk()) return;
+  setRail(!railIsOpen(), _railModeNow() === 'push');
+}
+function _syncRailMode() {
+  var mode = _railModeNow();
+  if (mode === _railMode) return;       // only a change of mode re-decides (an iPad keyboard resizing the page must not)
+  _railMode = mode;
+  setRail(mode === 'push' ? _railWanted() : false, false);
+}
+function initRail() {
+  setRail(railIsOpen(), false);          // the head script may already have opened it; sync the button
+  _railMode = _railModeNow();
+  if (_railMode !== 'push' && railIsOpen()) setRail(false, false);
+  syncRailLabels();
+  if (typeof isStandalone === 'function' && isStandalone()) {
+    var inst = document.getElementById('railInstall'); if (inst) inst.style.display = 'none';
+  }
+  var nav = document.querySelector('.bottom-nav');
+  if (nav) nav.addEventListener('click', function (e) {
+    // a pick from the floating (modal) rail closes it; the pushed rail stays as it is
+    if (_railModeNow() === 'modal' && railIsOpen() && e.target.closest && e.target.closest('.nav-tab, .rail-brand')) setRail(false, false);
+  });
+  var scrim = document.getElementById('railScrim');
+  if (scrim) scrim.addEventListener('click', function () { setRail(false, false); });
+  window.addEventListener('resize', _syncRailMode);
+  document.addEventListener('keydown', function (e) {
+    if (!isDesk()) return;
+    if (e.key === 'Escape' && _railModeNow() === 'modal' && railIsOpen()) { setRail(false, false); return; }
+    if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    if (document.querySelector('.page-overlay.open, .hny-sheet-overlay.open, .notes-modal-overlay.open')) return;
+    e.preventDefault();
+    toggleRail();
+  });
+}
+function listenEsc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function formatTime(s) {
+  if (!isFinite(s) || s < 0) s = 0;
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60);
+  var mm = h ? String(m).padStart(2, '0') : String(m);
+  return (h ? h + ':' : '') + mm + ':' + String(sec).padStart(2, '0');
+}
+function loadAudioProgress() {
+  try { return JSON.parse(localStorage.getItem(LISTEN_PROGRESS_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function storeAudioProgress(map) { try { localStorage.setItem(LISTEN_PROGRESS_KEY, JSON.stringify(map)); } catch (e) {} }
+function getAudioPos(id) { var v = loadAudioProgress()[id]; return (v && typeof v.p === 'number' && v.p > 0) ? v.p : 0; }
+function saveAudioPos(id, t) {
+  if (!id || !isFinite(t)) return;
+  var map = loadAudioProgress(), prev = map[id] || {};
+  var a = (listenAudio && currentAudioId === id) ? listenAudio : null;
+  var dur = (a && isFinite(a.duration) && a.duration > 0) ? Math.round(a.duration) : (prev.d || 0);
+  if (dur && t >= dur - 2) { map[id] = { done: 1, d: dur }; }          // within 2 s of the end = finished
+  else if (t < 5) { if (prev.done) map[id] = { done: 1, d: dur }; else delete map[id]; }
+  else map[id] = { p: Math.floor(t), d: dur };
+  storeAudioProgress(map);
+}
+function markAudioDone(id) {
+  if (!id) return;
+  var map = loadAudioProgress(), prev = map[id] || {};
+  var a = (listenAudio && currentAudioId === id) ? listenAudio : null;
+  var dur = (a && isFinite(a.duration) && a.duration > 0) ? Math.round(a.duration) : (prev.d || 0);
+  map[id] = { done: 1, d: dur };
+  storeAudioProgress(map);
+}
+function saveCurrentAudioPos() {
+  if (listenAudio && currentAudioId && listenAudio.currentTime > 0) saveAudioPos(currentAudioId, listenAudio.currentTime);
+}
+function getRate() { return listenRate; }
+function setRate(rate) {
+  rate = parseFloat(rate);
+  if (LISTEN_RATES.indexOf(rate) === -1) rate = 1;
+  listenRate = rate;
+  try { localStorage.setItem('honey-listen-rate', String(rate)); } catch (e) {}
+  if (listenAudio) listenAudio.playbackRate = rate;
+  document.querySelectorAll('.speed-opt').forEach(function (b) {
+    var on = parseFloat(b.dataset.rate) === rate;
+    b.classList.toggle('active', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.speed-cur').forEach(function (c) { c.textContent = rate + '×'; });
+  closeSpeedMenus();
+}
+function closeSpeedMenus() {
+  document.querySelectorAll('.speed-menu.open').forEach(function (m) {
+    m.classList.remove('open');
+    var t = m.querySelector('.speed-toggle'); if (t) t.setAttribute('aria-expanded', 'false');
+  });
+}
+function toggleSpeedMenu(btn) {
+  var m = btn.closest('.speed-menu'); if (!m) return;
+  var open = m.classList.contains('open');
+  closeSpeedMenus();
+  if (!open) { m.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+}
+function audioIsPlaying(a) { return !!(a && !a.paused && !a.ended && !a.error); }
+function showListenNote(msg) {
+  var p = document.getElementById('listenNowPlaying'), n = document.getElementById('lnpNote');
+  if (n) n.textContent = msg || '';
+  if (p) p.classList.toggle('has-error', !!msg);
+}
+function ensureAudio() {
+  if (listenAudio) return listenAudio;
+  var a = new Audio();
+  a.preload = 'auto';
+  a.playbackRate = listenRate;
+  a.addEventListener('timeupdate', function () {
+    renderTrack(currentAudioId);
+    var now = Date.now();
+    if (now - _listenLastSave > 4000) { _listenLastSave = now; saveAudioPos(currentAudioId, a.currentTime); updateTrackButtons(); }
+    updatePositionState();
+  });
+  a.addEventListener('loadedmetadata', function () {
+    if (!_listenRestored) {                       // resume from the saved spot, once per load
+      _listenRestored = true;
+      var ask = _pendingSeek && _pendingSeek.id === currentAudioId; if (!ask) _pendingSeek = null;
+      var pos = ask ? _pendingSeek.t : getAudioPos(currentAudioId); _pendingSeek = null;
+      if (pos > 0 && isFinite(a.duration) && pos < a.duration - 2) { try { a.currentTime = pos; } catch (e) {} }
+    }
+    renderTrack(currentAudioId); updateTrackButtons();
+  });
+  a.addEventListener('play', function () { showListenNote(''); setPlayLoading(false); renderTrack(currentAudioId); updateTrackButtons(); setPlaybackState('playing'); wordsOnPlay(); });
+  a.addEventListener('playing', function () { setPlayLoading(false); });
+  a.addEventListener('waiting', function () { setPlayLoading(true); });
+  a.addEventListener('seeked', wordsOnSeek);
+  a.addEventListener('pause', function () { setPlayLoading(false); saveAudioPos(currentAudioId, a.currentTime); renderTrack(currentAudioId); updateTrackButtons(); setPlaybackState('paused'); });
+  a.addEventListener('ended', function () {
+    var id = currentAudioId;
+    markAudioDone(id); renderTrack(id); updateTrackButtons(); setPlaybackState('none');
+    if (!listenSkip(1)) { try { a.currentTime = 0; } catch (e) {} renderTrack(id); }
+  });
+  a.addEventListener('error', function () {
+    try { a.pause(); } catch (e) {}                 // a failed source leaves the element un-paused
+    setPlayLoading(false); renderTrack(currentAudioId); updateTrackButtons(); setPlaybackState('none');
+    showListenNote('This recording didn’t load. Check your connection, then tap play again.');
+  });
+  listenAudio = a;
+  initMediaSession();
+  return a;
+}
+function setPlayLoading(on) { var b = document.getElementById('lnpPlay'); if (b) b.classList.toggle('loading', !!on); }
+function loadTrack(id, autoplay) {
+  var m = listenMeta(id); if (!m) return;
+  var a = ensureAudio();
+  if (currentAudioId !== id || a.getAttribute('data-id') !== id) {
+    if (a.getAttribute('data-id') && !a.paused) { try { a.pause(); } catch (e) {} }
+    setCurrentAudio(id);
+    _listenRestored = false;
+    a.setAttribute('data-id', id);
+    a.src = LISTEN_SRC(id);
+    a.load();
+  }
+  if (autoplay) {
+    setPlayLoading(true);
+    a.playbackRate = listenRate;
+    var p = a.play();
+    if (p && p.catch) p.catch(function () { setPlayLoading(false); renderTrack(id); updateTrackButtons(); });
+  }
+}
+function jumpAudio(id, delta) {
+  if (!id || !listenAudio || currentAudioId !== id) { if (id) loadTrack(id, false); return; }
+  var a = listenAudio, target = a.currentTime + delta;
+  var max = isFinite(a.duration) ? a.duration : target;
+  try { a.currentTime = Math.max(0, Math.min(max, target)); } catch (e) {}
+  saveAudioPos(id, a.currentTime); renderTrack(id); updateTrackButtons();
+}
+function startSeekDrag(e, id) {
+  if (!id || !listenAudio || currentAudioId !== id || !listenAudio.duration) return;
+  var a = listenAudio, track = e.currentTarget, rect = track.getBoundingClientRect();
+  if (!rect.width) return;
+  e.preventDefault();
+  track.classList.add('seeking');
+  var apply = function (clientX) {
+    var pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    if (!isFinite(pct)) return;
+    try { a.currentTime = pct * a.duration; } catch (err) {}
+    renderTrack(id);
+  };
+  apply(e.clientX);
+  var move = function (ev) { ev.preventDefault(); apply(ev.clientX); };
+  var end = function (ev) {
+    apply(ev.clientX);
+    track.classList.remove('seeking');
+    saveAudioPos(id, a.currentTime); updateTrackButtons();
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', end);
+    document.removeEventListener('pointercancel', end);
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+}
+function seekKey(e, id) {
+  var step = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 10 : (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -10 : 0);
+  if (!step) return;
+  e.preventDefault(); jumpAudio(id, step);
+}
+function setPlaybackState(s) { try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s; } catch (e) {} }
+function updatePositionState() {
+  if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState || !listenAudio) return;
+  if (!isFinite(listenAudio.duration) || listenAudio.duration <= 0) return;
+  try { navigator.mediaSession.setPositionState({ duration: listenAudio.duration, playbackRate: listenAudio.playbackRate, position: Math.min(listenAudio.currentTime, listenAudio.duration) }); } catch (e) {}
+}
+function initMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  var ms = navigator.mediaSession;
+  var set = function (action, fn) { try { ms.setActionHandler(action, fn); } catch (e) {} };
+  set('play', function () { if (currentAudioId) loadTrack(currentAudioId, true); });
+  set('pause', function () { if (listenAudio) listenAudio.pause(); });
+  set('seekbackward', function (d) { jumpAudio(currentAudioId, -((d && d.seekOffset) || 10)); });
+  set('seekforward', function (d) { jumpAudio(currentAudioId, (d && d.seekOffset) || 10); });
+  set('previoustrack', function () { listenSkip(-1); });
+  set('nexttrack', function () { listenSkip(1); });
+  set('seekto', function (d) {
+    if (!listenAudio || !d || typeof d.seekTime !== 'number') return;
+    try { listenAudio.currentTime = d.seekTime; } catch (e) {}
+    saveAudioPos(currentAudioId, listenAudio.currentTime); renderTrack(currentAudioId);
+  });
+}
+function wordsAreOpen() { return _w.open; }
+function wordsReduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function toggleWords() { if (_w.open) closeWords(); else openWords(); }
+function openWords() {
+  if (_w.open || !currentAudioId) return;
+  _w.open = true; _w.keep = false; _w.follow = true; _w.lineKey = '';
+  _w.pageY = window.pageYOffset || 0;
+  closeSpeedMenus();
+  document.documentElement.classList.add('hny-words-open');
+  window.scrollTo(0, 0);
+  syncWordsButton(); wordsFollowPill();
+  wordsLoad(currentAudioId);
+  if (audioIsPlaying(listenAudio)) wordsLoop();
+}
+function closeWords(keep) {
+  if (!_w.open) return;
+  var panel = document.getElementById('lnpWords');
+  var hadFocus = !!(panel && panel.contains(document.activeElement)) || document.activeElement === document.getElementById('lnpCollapse');
+  _w.open = false; _w.keep = !!keep;
+  wordsStop(); wordsTweenStop();
+  closeSpeedMenus();
+  document.documentElement.classList.remove('hny-words-open');
+  syncWordsButton(); wordsFollowPill();
+  if (!keep) window.scrollTo(0, _w.pageY || 0);
+  if (hadFocus) { var b = document.getElementById('lnpWordsBtn'); if (b) b.focus(); }
+}
+function wordIndexAt(t) {
+  var s = _w.starts, lo = 0, hi = s.length - 1, ans = -1;
+  while (lo <= hi) { var mid = (lo + hi) >> 1; if (s[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+  return ans;
+}
+function wordsSync(jump) {
+  if (!_w.open || !_w.spans || _w.base !== wordsBase(currentAudioId)) return;
+  var spans = _w.spans, i = Math.min(wordIndexAt(wordsTime() + WORDS_LEAD), spans.length - 1), j;
+  if (i > _w.lit) for (j = _w.lit + 1; j <= i; j++) spans[j].classList.add('is-on');
+  else if (i < _w.lit) for (j = _w.lit; j > i; j--) spans[j].classList.remove('is-on');
+  _w.lit = i;
+  var p = i >= 0 ? _w.paraOf[i] : -1;
+  if (p !== _w.cur) {
+    if (_w.cur >= 0 && _w.paras[_w.cur]) _w.paras[_w.cur].classList.remove('is-cur');
+    if (p >= 0 && _w.paras[p]) _w.paras[p].classList.add('is-cur');
+    _w.cur = p;
+  }
+  if (_w.follow) wordsScroll(jump); else wordsFollowPill();
+}
+function wordsAnchor() { return (_w.spans && _w.spans.length) ? _w.spans[Math.max(0, _w.lit)] : null; }
+function wordsScroll(jump) {
+  var sc = document.getElementById('lwScroll'); if (!sc || !_w.paras) return;
+  var fb = parseFloat(getComputedStyle(sc).getPropertyValue('--lw-fade-b')) || WORDS_FADE_B;   // 36 on a phone on its side
+  var H = sc.clientHeight, view = H - WORDS_FADE_T - fb, p = _w.cur, target, key;
+  if (p < 0 || !_w.paras[p]) { target = 0; key = 'top'; }
+  else {
+    var para = _w.paras[p], top = para.offsetTop, h = para.offsetHeight;   // .lw-scroll is the offsetParent
+    if (h <= view - 40) {
+      target = Math.round(top + h / 2 - (WORDS_FADE_T + view / 2)); key = 'p' + p;
+    } else {
+      var el = wordsAnchor(), wt = el ? el.offsetTop : top, step = Math.max(120, view - 80);
+      target = top - WORDS_FADE_T - 12;
+      while (wt + 48 > target + WORDS_FADE_T + view) target += step;
+      key = 'p' + p + ':' + target;
+    }
+  }
+  target = Math.max(0, Math.min(Math.round(target), sc.scrollHeight - H));
+  if (!jump && key === _w.lineKey) return;       // same section: the page stays where it is
+  _w.lineKey = key;
+  if (jump || wordsReduced()) { wordsTweenStop(); wordsSetScroll(sc, target); }
+  else wordsTween(sc, target);
+}
+function wordsSetScroll(sc, y) { _w.lastAuto = Date.now(); sc.scrollTop = y; }
+function wordsTween(sc, to) {
+  wordsTweenStop();
+  var from = sc.scrollTop, dist = to - from; if (Math.abs(dist) < 2) return;
+  var t0 = 0, dur = Math.min(950, 520 + Math.abs(dist) * 0.35);   // one calm glide per section
+  var step = function (now) {
+    if (!t0) t0 = now;
+    var p = Math.min(1, (now - t0) / dur), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    wordsSetScroll(sc, from + dist * e);
+    _w.tween = p < 1 ? requestAnimationFrame(step) : 0;
+  };
+  _w.tween = requestAnimationFrame(step);
+}
+function wordsTweenStop() { if (_w.tween) cancelAnimationFrame(_w.tween); _w.tween = 0; }
+function wordsUnfollow() {
+  if (!_w.open || !_w.follow) return;
+  _w.follow = false; wordsTweenStop(); wordsFollowPill();
+}
+function wordsFollow() {
+  _w.follow = true; _w.lineKey = ''; wordsFollowPill(); wordsScroll(false);
+}
+function wordsFollowPill() {
+  var pill = document.getElementById('lwFollow'); if (!pill) return;
+  var show = _w.open && !_w.follow && !!_w.spans;
+  if (show) {                                    // point the arrow at the voice
+    var sc = document.getElementById('lwScroll'), el = wordsAnchor();
+    var arrow = (sc && el && el.offsetTop < sc.scrollTop) ? 'arrow_upward' : 'arrow_downward';
+    if (arrow !== _w.arrow) { var ic = pill.querySelector('.material-symbols-rounded'); if (ic) ic.textContent = arrow; _w.arrow = arrow; }
+  }
+  if (pill.classList.contains('is-shown') !== show) pill.classList.toggle('is-shown', show);
+}
+function wordsLoop() {
+  if (_w.raf || !_w.open) return;
+  var tick = function () {
+    _w.raf = 0;
+    wordsSync(false);
+    if (_w.open && audioIsPlaying(listenAudio)) _w.raf = requestAnimationFrame(tick);
+  };
+  _w.raf = requestAnimationFrame(tick);
+}
+function wordsStop() { if (_w.raf) cancelAnimationFrame(_w.raf); _w.raf = 0; }
+function wordsOnPlay() { if (!_w.open) return; _w.follow = true; _w.lineKey = ''; wordsFollowPill(); wordsLoop(); }
+function wordsOnSeek() { if (!_w.open) return; _w.follow = true; _w.lineKey = ''; wordsFollowPill(); wordsSync(false); }
+function initWords() {
+  var sc = document.getElementById('lwScroll'), page = document.getElementById('lwPage');
+  if (!sc || !page) return;
+  page.addEventListener('click', wordsTap);
+  sc.addEventListener('scroll', function () { if (Date.now() - _w.lastAuto > 200 && Date.now() - (_w.lastResize || 0) > 700) wordsUnfollow(); }, { passive: true });
+  sc.addEventListener('wheel', wordsUnfollow, { passive: true });
+  sc.addEventListener('touchmove', wordsUnfollow, { passive: true });
+  document.addEventListener('hny:tab', function (e) {
+    var name = e && e.detail && e.detail.name;
+    if (name !== 'listen' && _w.open) closeWords(true);
+    else if (name === 'listen' && _w.keep && !_w.open) openWords();
+  });
+  var rt = 0;
+  window.addEventListener('resize', function () {
+    if (!_w.open) return;
+    _w.lastResize = Date.now();
+    clearTimeout(rt);
+    rt = setTimeout(function () { _w.lineKey = ''; if (_w.follow) wordsScroll(true); else wordsFollowPill(); }, 150);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && _w.open) { _w.lineKey = ''; wordsSync(true); }
+  });
+  syncWordsButton();
+}
+
+/* ── Labels ── */
+function syncMenuLabels() {
+  var on = monoIsOn(), text = on ? 'Colorblind Mode: On' : 'Colorblind Mode';
+  var item = document.getElementById('monoMenuItem');
+  if (item) { _menuLabelEl(item).textContent = text; item.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  syncRailLabels();
+}
+function syncRailLabels() {
+  var on = monoIsOn(), r = document.getElementById('railMono');
+  if (!r) return;
+  var text = on ? 'Colorblind Mode: On' : 'Colorblind Mode';
+  r.querySelector('.rail-util-label').textContent = text;
+  r.setAttribute('aria-pressed', on ? 'true' : 'false'); r.title = text;
+  var inst = document.getElementById('railInstall'); if (inst) inst.title = 'Download the App';
+}
+function _onKeydown(e) {                              // Escape closes the outermost layer
+  if (e.key !== 'Escape') return;
+  if (installPageIsOpen()) { closeInstall(); return; }
+  if (readerIsOpen()) { closeReader(); return; }
+  if (isSheetOpen()) { closeSheet(); return; }
+  if (isHeaderMenuOpen()) { closeHeaderMenu(); return; }
+  if (document.querySelector('.speed-menu.open')) { closeSpeedMenus(); return; }
+  if (wordsAreOpen()) closeWords();
+}
+var _toastTimer = 0;
+function toast(msg) {
+  var t = document.getElementById('toast'); if (!t) return;
+  t.textContent = msg; t.classList.add('is-shown');
+  clearTimeout(_toastTimer); _toastTimer = setTimeout(function () { t.classList.remove('is-shown'); }, 2600);
+}
+
+/* ── Collection and book strips ── */
+function tileStrip(hostId, colls, selected, fn) {
+  var host = document.getElementById(hostId); if (!host) return;
+  host.innerHTML = colls.map(function (c) {
+    var list = inColl(c.id), mins = Math.round(list.reduce(function (s, t) { return s + t.d; }, 0) / 60);
+    return '<button class="book-tile" type="button" data-coll="' + c.id + '" aria-pressed="' + (c.id === selected) + '" onclick="' + fn + '(\'' + c.id + '\')">' +
+      '<span class="book-tile-title">' + c.n + '</span>' +
+      '<span class="book-tile-meta">' + list.length + (c.id === 'song' ? ' songs' : ' readings') + '<br>' + mins + ' min</span></button>';
+  }).join('');
+}
+function markTile(hostId, id) {
+  var host = document.getElementById(hostId); if (!host) return;
+  host.querySelectorAll('.book-tile').forEach(function (t) {
+    var on = t.getAttribute('data-coll') === id;
+    t.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) {                                        // keep it in view without scrolling the page
+      var l = t.offsetLeft - 8, r = t.offsetLeft + t.offsetWidth + 8;
+      if (l < host.scrollLeft) host.scrollLeft = l; else if (r > host.scrollLeft + host.clientWidth) host.scrollLeft = r - host.clientWidth;
+    }
+  });
+}
+
+/* ── Listen: the list ── */
+var listenColl = null;
+function trackRow(t) {
+  return '<div class="track-row"><button class="listen-track-btn" type="button" data-track-id="' + t.id + '" onclick="togglePlay(\'' + t.id + '\')">' +
+    '<span class="ltb-fill"></span>' +
+    '<span class="ltb-icon"><span class="material-symbols-rounded ap-icon" aria-hidden="true">play_arrow</span></span>' +
+    '<span class="ltb-text"><span class="ltb-title">' + listenEsc(t.n) + '</span><span class="ltb-desc">' + listenEsc(t.s) + '</span><span class="ltb-sub">' + formatTime(t.d) + '</span></span></button>' +
+    queueBtn(t) + '</div>';
+}
+function queueBtn(t) {
+  return '<button class="queue-btn" type="button" data-queue-id="' + t.id + '" aria-pressed="false" onclick="toggleQueue(\'' + t.id + '\')"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span><span class="queue-pos" aria-hidden="true"></span></button>';
+}
+function selectColl(id) {
+  var list = inColl(id); if (!list.length) return;
+  listenColl = id; writePref('honey-coll', id);
+  markTile('listenColls', id);
+  document.getElementById('listenCollTitle').textContent = collName(id);
+  document.getElementById('listenCollCount').textContent = list.length + (id === 'song' ? ' songs' : ' readings');
+  document.getElementById('listenTracks').innerHTML = list.map(trackRow).join('');
+  updateTrackButtons(); syncQueue();
+}
+
+/* ── Player state on screen ── */
+function renderTrack(id) {
+  var t = listenMeta(id); if (!t) return;
+  var live = listenAudio && currentAudioId === id, playing = live && audioIsPlaying(listenAudio);
+  var saved = loadAudioProgress()[id] || {};
+  var dur = (live && isFinite(listenAudio.duration) && listenAudio.duration > 0) ? listenAudio.duration : t.d;
+  var cur = live && _listenRestored ? listenAudio.currentTime : (saved.p || 0);
+  var pct = Math.max(0, Math.min(100, cur / dur * 100));
+  if (id === currentAudioId) {
+    var p = document.getElementById('listenNowPlaying');
+    p.querySelector('.ap-icon').textContent = playing ? 'pause' : 'play_arrow';
+    p.querySelector('.ap-fill').style.width = pct + '%';
+    p.querySelector('.ap-elapsed').textContent = formatTime(cur);
+    p.querySelector('.ap-duration').textContent = formatTime(dur);
+    document.getElementById('lnpPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    var seek = document.getElementById('lnpSeek');
+    seek.setAttribute('aria-valuenow', String(Math.round(pct))); seek.setAttribute('aria-valuetext', formatTime(cur) + ' of ' + formatTime(dur));
+    document.getElementById('lnpEyebrowText').textContent = (playing ? 'Now Playing' : (cur > 0 ? 'Continue' : 'Ready')) + ' · ' + collName(t.c);
+  }
+  var sub = playing && document.querySelector('.listen-track-btn[data-track-id="' + id + '"] .ltb-sub');
+  if (sub) sub.textContent = 'Playing · ' + formatTime(cur) + ' of ' + formatTime(dur);
+}
+function updateTrackButtons() {
+  var map = loadAudioProgress();
+  document.querySelectorAll('.listen-track-btn').forEach(function (btn) {
+    var id = btn.getAttribute('data-track-id'), t = listenMeta(id); if (!t) return;
+    var live = listenAudio && currentAudioId === id && _listenRestored, playing = listenAudio && currentAudioId === id && audioIsPlaying(listenAudio);
+    var v = map[id] || {}, p = live ? listenAudio.currentTime : (v.p || 0), done = !!v.done && !playing && p < 5;
+    btn.classList.toggle('is-current', id === currentAudioId);
+    btn.classList.toggle('is-playing', !!playing);
+    btn.classList.toggle('is-done', done);
+    btn.querySelector('.ltb-fill').style.width = (p > 0 ? Math.min(100, p / t.d * 100) : 0).toFixed(2) + '%';
+    btn.querySelector('.ap-icon').textContent = playing ? 'pause' : (done ? 'check' : 'play_arrow');
+    btn.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + t.n + ', ' + t.s);
+    btn.querySelector('.ltb-sub').textContent = playing ? 'Playing · ' + formatTime(p) + ' of ' + formatTime(t.d)
+      : p >= 5 ? 'Resume at ' + formatTime(p) + ' of ' + formatTime(t.d) : (done ? 'Finished · ' : '') + formatTime(t.d);
+  });
+  document.querySelectorAll('[data-song-play]').forEach(function (b) {
+    var on = b.getAttribute('data-song-play') === currentAudioId && audioIsPlaying(listenAudio);
+    b.querySelector('.material-symbols-rounded').textContent = on ? 'pause' : 'play_arrow';
+    b.querySelector('.song-play-t').textContent = on ? 'Pause' : 'Play';
+  });
+}
+
+/* ── Playing ── */
+function setCurrentAudio(id) {
+  var t = listenMeta(id); if (!t) return;
+  if (listenAudio && currentAudioId && currentAudioId !== id && !listenAudio.ended) saveCurrentAudioPos();
+  _listenRestored = false;
+  currentAudioId = id;
+  document.getElementById('lnpControls').setAttribute('data-track-id', id);
+  document.getElementById('lnpTitle').innerHTML = listenEsc(t.n) + '<span class="lnp-desc">' + listenEsc(t.s) + '</span>';
+  document.getElementById('listenNowPlaying').classList.remove('idle');
+  if (listenColl !== t.c) selectColl(t.c);
+  writeStore('honey_last', { t: id, a: _anchor });
+  showListenNote('');
+  renderTrack(id); updateTrackButtons(); updateMediaMetadata(); syncQueue();
+  wordsChapter(id);
+}
+// Every start goes through here, so Previous and "carry on after" stay right.
+function startTrack(id, fromQueue) {
+  if (!listenMeta(id)) return;
+  if (currentAudioId && currentAudioId !== id) { _history.push(currentAudioId); if (_history.length > 50) _history.shift(); }
+  if (!fromQueue) _anchor = id;
+  var q = _queue.indexOf(id); if (q !== -1) { _queue.splice(q, 1); writeStore('honey_queue', _queue); }
+  if (id === currentAudioId && !_pendingSeek && listenAudio && _listenRestored) { try { listenAudio.currentTime = 0; } catch (e) {} }   // lined up again: from the top
+  loadTrack(id, true);
+  syncQueue();
+}
+function togglePlay(id) {
+  if (!id) id = inColl(listenColl)[0].id;
+  if (listenAudio && listenAudio.getAttribute('data-id') === id) {
+    if (audioIsPlaying(listenAudio)) { listenAudio.pause(); return; }
+    if (!listenAudio.error) { loadTrack(id, true); return; }
+    listenAudio.removeAttribute('data-id');          // it failed to load before: ask for it again
+  }
+  if (id === currentAudioId) { loadTrack(id, true); return; }
+  startTrack(id);
+}
+function peekNext() {
+  if (_queue.length) return _queue[0];
+  var a = listenMeta(_anchor || currentAudioId), n = a && TRACKS[a.i + 1];
+  return n ? n.id : null;
+}
+function peekPrev() {
+  if (_history.length) return _history[_history.length - 1];
+  var t = listenMeta(currentAudioId); return t && t.i > 0 ? TRACKS[t.i - 1].id : null;
+}
+function listenSkip(dir) {
+  if (!currentAudioId) return false;
+  if (dir > 0) {
+    var n = peekNext(); if (!n) return false;
+    startTrack(n, _queue.length > 0);
+    return true;
+  }
+  var p = peekPrev(); if (!p) return false;
+  _history.pop();
+  _anchor = p; loadTrack(p, true); syncQueue();
+  return true;
+}
+// Play a recording from a given second and show its words (a tapped word, a search result).
+function playAt(id, t) {
+  goToTab('listen');
+  if (listenAudio && listenAudio.getAttribute('data-id') === id && _listenRestored && !listenAudio.error) {
+    try { listenAudio.currentTime = t; } catch (e) {}
+    if (!audioIsPlaying(listenAudio)) loadTrack(id, true);
+  } else {
+    _pendingSeek = { id: id, t: t };
+    if (id === currentAudioId) loadTrack(id, true); else startTrack(id);
+  }
+  openWords();
+}
+function playWithWords(id) {
+  closeReader(true);
+  goToTab('listen');
+  if (id !== currentAudioId || !audioIsPlaying(listenAudio)) togglePlay(id);
+  if (hasWords(id)) openWords();
+}
+function updateMediaMetadata() {
+  if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+  var t = listenMeta(currentAudioId); if (!t) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.n, artist: 'Honey', album: collName(t.c),
+      artwork: [{ src: 'assets/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png' }] });
+  } catch (e) {}
+}
+
+/* ── Up Next ── */
+function toggleQueue(id) {
+  var t = listenMeta(id), i = _queue.indexOf(id); if (!t) return;
+  if (i !== -1) { _queue.splice(i, 1); toast(t.n + ' taken out of Up Next'); }
+  else { _queue.push(id); toast(_queue.length === 1 ? t.n + ' plays next' : t.n + ' is number ' + _queue.length + ' in Up Next'); }
+  writeStore('honey_queue', _queue); syncQueue();
+}
+function playNext(id) {                              // to the front of the line
+  var i = _queue.indexOf(id); if (i !== -1) _queue.splice(i, 1);
+  _queue.unshift(id); writeStore('honey_queue', _queue); syncQueue();
+}
+function syncQueue() {
+  document.querySelectorAll('.queue-btn').forEach(function (b) {
+    var id = b.getAttribute('data-queue-id'), i = _queue.indexOf(id), name = listenMeta(id).n;
+    b.setAttribute('aria-pressed', i !== -1 ? 'true' : 'false');
+    b.querySelector('.queue-pos').textContent = i !== -1 ? i + 1 : '';
+    var label = i !== -1 ? 'Take ' + name + ' out of Up Next' : 'Add ' + name + ' to Up Next';
+    b.setAttribute('aria-label', label); b.title = label;
+  });
+  var n = peekNext(), t = listenMeta(n), el = document.getElementById('lnpUpNextText');
+  if (el) el.innerHTML = t ? 'Up next: <b>' + listenEsc(t.n) + '</b>' + (_queue.length > 1 ? ' and ' + (_queue.length - 1) + ' more' : '') : 'Up next: choose a recording';
+  document.getElementById('lnpNext').disabled = !currentAudioId || !n;
+  document.getElementById('lnpPrev').disabled = !peekPrev();
+}
+var _nxColl = null;
+function openNextSheet() { _nxColl = listenColl; openSheet({ title: 'Up Next', html: nextSheetHtml() }); }
+function nextSheetHtml() {
+  var out = '', n = listenMeta(peekNext());
+  if (_queue.length) {
+    out += '<div class="nx-list">' + _queue.map(function (id, i) {
+      var t = listenMeta(id);
+      return '<div class="nx-q"><span class="queue-pos">' + (i + 1) + '</span><span class="nx-t">' + listenEsc(t.n) + '<span class="nx-d">' + listenEsc(t.s) + '</span></span>' +
+        (i ? '<button class="icon-btn" type="button" aria-label="Play ' + listenEsc(t.n) + ' first" title="Play first" onclick="playNext(\'' + id + '\');redrawNext()"><span class="material-symbols-rounded" aria-hidden="true">vertical_align_top</span></button>' : '') +
+        '<button class="icon-btn" type="button" aria-label="Take out ' + listenEsc(t.n) + '" title="Take out" onclick="dropNext(\'' + id + '\')"><span class="material-symbols-rounded" aria-hidden="true">close</span></button></div>';
+    }).join('') + '</div>';
+  } else out += '<p class="nx-now">' + (n ? '<b>' + listenEsc(n.n) + '</b> plays next because it comes next in the list. Tap any recording below to play it next instead.' : 'Tap any recording below to play it next.') + '</p>';
+  out += '<h3 class="nx-h">Choose what plays next</h3><div class="nx-colls">' + COLLS.map(function (c) {
+    return '<button class="pill" type="button" aria-pressed="' + (c.id === _nxColl) + '" onclick="_nxColl=\'' + c.id + '\';redrawNext()">' + c.n + '</button>';
+  }).join('') + '</div><div>' + inColl(_nxColl).map(function (t) {
+    var i = _queue.indexOf(t.id), now = t.id === currentAudioId;
+    return '<button class="nx-pick" type="button"' + (now ? ' disabled' : '') + ' onclick="pickNext(\'' + t.id + '\')"><span class="nx-t">' + listenEsc(t.n) + '<span class="nx-d">' + listenEsc(t.s) + '</span></span><span class="nx-side">' +
+      (now ? 'In the player' : i !== -1 ? 'Number ' + (i + 1) : formatTime(t.d)) + '</span></button>';
+  }).join('') + '</div>';
+  return out;
+}
+function redrawNext() { var b = document.getElementById('hny-sheet-body'); if (b && isSheetOpen()) b.innerHTML = nextSheetHtml(); }
+function dropNext(id) { var i = _queue.indexOf(id); if (i !== -1) _queue.splice(i, 1); writeStore('honey_queue', _queue); syncQueue(); redrawNext(); }
+function pickNext(id) { playNext(id); closeSheet(); toast(listenMeta(id).n + ' plays next'); }
+
+/* ── The words: one file for every recording, {id:{p:[paragraphs], t:[start of each word, 1/100 s, delta-coded]}}.
+   A word is anything between spaces; a lone "/" is a line break in a song and has no time. ── */
+var _wordsData = null, _wordsWait = null;
+function hasWords(id) { var t = listenMeta(id); return !!(t && t.w); }
+function loadWords() {
+  if (_wordsData) return Promise.resolve(_wordsData);
+  if (!_wordsWait) _wordsWait = fetch('assets/transcripts.json').then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (d) { _wordsData = d; return d; }, function (e) { _wordsWait = null; throw e; });
+  return _wordsWait;
+}
+var WORDS_LEAD = 0.06;                                // light a word a touch early: its colour eases in
+var WORDS_FADE_T = 26, WORDS_FADE_B = 64;             // the .lw-scroll mask's fades
+var _w = { open: false, keep: false, base: null, spans: null, paras: null, paraOf: null, starts: null, lit: -1, cur: -1, follow: true, lineKey: '', raf: 0, tween: 0, lastAuto: 0, pageY: 0, arrow: '' };
+function wordsBase(id) { return id; }
+function wordsTime() {
+  if (_pendingSeek && _pendingSeek.id === currentAudioId) return _pendingSeek.t;
+  var a = listenAudio;
+  if (a && a.getAttribute('data-id') === currentAudioId && _listenRestored && !a.error) return a.currentTime;
+  return getAudioPos(currentAudioId);
+}
+function syncWordsButton() {
+  document.getElementById('listenNowPlaying').classList.toggle('has-words', hasWords(currentAudioId));
+  var t = listenMeta(currentAudioId), b = document.getElementById('lnpWordsBtn');
+  if (t) { document.getElementById('lnpCollapseCh').textContent = collName(t.c); document.getElementById('lnpCollapseT').textContent = t.n; }
+  var label = _w.open ? 'Hide the words' : 'Show the words';
+  b.setAttribute('aria-pressed', _w.open ? 'true' : 'false'); b.setAttribute('aria-label', label); b.title = label;
+}
+function wordsChapter(id) {                           // an open stage turns to the new recording
+  syncWordsButton();
+  if (_w.open) { _w.follow = true; wordsFollowPill(); wordsLoad(id); }
+}
+function wordsHead(t) { return '<header class="lw-head"><div class="lw-eyebrow">' + collName(t.c) + '</div><h3 class="lw-title">' + listenEsc(t.n) + '</h3></header>'; }
+function wordsLoad(id) {
+  var page = document.getElementById('lwPage'), t = listenMeta(id); if (!page || !t) return;
+  if (id === _w.base && _w.spans) { _w.lineKey = ''; wordsSync(true); return; }
+  _w.base = id; _w.spans = null; _w.paras = null; _w.lit = -1; _w.cur = -1; _w.lineKey = '';
+  wordsTweenStop(); wordsSetScroll(document.getElementById('lwScroll'), 0);
+  if (!hasWords(id)) { page.innerHTML = wordsHead(t) + '<p class="lw-msg">' + listenEsc(SONG_NOTES[id] || '') + ' The words of this song belong to its writers, so they are not written out here.</p>'; return; }
+  if (!_wordsData) page.innerHTML = wordsHead(t) + '<p class="lw-msg">Turning to the page…</p>';
+  loadWords().then(function (d) { if (_w.base === id && !_w.spans) wordsRender(d[id], t); }, function () {
+    if (_w.base !== id) return;
+    _w.base = null;
+    page.innerHTML = wordsHead(t) + '<p class="lw-msg">The words didn’t load. Check your connection, then <button class="lw-retry" type="button" onclick="wordsLoad(currentAudioId)">try again</button>.</p>';
+  });
+}
+function wordsRender(d, t) {
+  var page = document.getElementById('lwPage'), n = d.t.length, starts = new Float64Array(n), paraOf = new Int32Array(n), acc = 0, k = 0, i;
+  for (i = 0; i < n; i++) { acc += d.t[i]; starts[i] = acc / 100; }
+  var intro = isIntro(d), out = [wordsHead(t)];
+  d.p.forEach(function (p, pi) {
+    var song = p.indexOf(' / ') !== -1;
+    var html = p.split(/\s+/).map(function (w) {
+      if (w === '/') return '<br>';
+      paraOf[k++] = pi;
+      return '<span class="lw-w">' + listenEsc(w) + '</span>';
+    }).join(' ');
+    out.push('<p class="lw-p' + (intro && pi === 0 ? ' lw-p--intro' : '') + (!song && pi === (intro ? 1 : 0) ? ' lw-p--first' : '') + '">' + html + '</p>');
+    if (intro && pi === 0) out.push('<div class="lw-orn" aria-hidden="true"><svg focusable="false"><use href="#hny-mark"/></svg></div>');
+  });
+  out.push('<div class="lw-end" aria-hidden="true"><svg focusable="false"><use href="#hny-mark"/></svg><span class="lw-end-label">End of ' + listenEsc(t.n) + '</span></div>');
+  if (k !== n && window.console) console.warn('[words] ' + t.id + ': ' + k + ' words but ' + n + ' times');
+  page.innerHTML = out.join('');
+  _w.spans = page.getElementsByClassName('lw-w'); _w.paras = page.getElementsByClassName('lw-p');
+  _w.starts = starts; _w.paraOf = paraOf;
+  wordsSync(true);
+}
+function isIntro(d) { return d.p.length > 1 && d.p[0].split(' ').length <= 24; }   // she says what she is about to read
+function wordsTap(e) {
+  var el = e.target && e.target.closest ? e.target.closest('.lw-w') : null; if (!el || !_w.spans) return;
+  var i = Array.prototype.indexOf.call(_w.spans, el); if (i < 0) return;
+  _w.follow = true; _w.lineKey = ''; wordsFollowPill();
+  playAt(currentAudioId, Math.max(0, _w.starts[i] - 0.05));
+  wordsSync(false);
+}
+
+/* ── Scripture ── */
+var scriptBook = null;
+function selectBook(id) {
+  var list = inColl(id); if (!list.length || id === 'song') return;
+  scriptBook = id; writePref('honey-book', id);
+  markTile('scriptBooks', id);
+  document.getElementById('scriptTitle').textContent = collName(id);
+  document.getElementById('scriptCount').textContent = list.length + ' readings';
+  document.getElementById('scriptList').innerHTML = list.map(function (t) {
+    return '<button class="read-row" type="button" onclick="openReader(\'' + t.id + '\')"><span class="ltb-text"><span class="ltb-title">' + listenEsc(t.n) + '</span><span class="ltb-desc">' + listenEsc(t.s) + '</span></span><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>';
+  }).join('');
+}
+
+/* ── Reading page ── */
+var _readerId = null, _readerFocus = null;
+function readerIsOpen() { return document.getElementById('reader-page').classList.contains('open'); }
+function openReader(id) {
+  var t = listenMeta(id), el = document.getElementById('reader-page'); if (!t) return;
+  if (!readerIsOpen()) _readerFocus = document.activeElement;
+  _readerId = id;
+  document.getElementById('readerBar').textContent = collName(t.c);
+  readerDraw();
+  document.getElementById('reader-body').scrollTop = 0;
+  el.classList.add('open'); el.setAttribute('aria-hidden', 'false');
+  document.documentElement.classList.add('reader-page-open');
+  var back = document.getElementById('reader-back');
+  if (!_installFocus(back)) setTimeout(function () { if (readerIsOpen()) _installFocus(back); }, 360);
+}
+function closeReader(quiet) {
+  if (!readerIsOpen()) return;
+  var el = document.getElementById('reader-page');
+  el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
+  document.documentElement.classList.remove('reader-page-open');
+  if (!quiet && _readerFocus && document.contains(_readerFocus)) _installFocus(_readerFocus);
+  else if (el.contains(document.activeElement)) document.activeElement.blur();
+  _readerFocus = null;
+}
+function readerDraw() {
+  var id = _readerId, t = listenMeta(id), host = document.getElementById('readerInner'), song = t.c === 'song';
+  var head = '<div class="guide-eyebrow">' + (song ? 'Song' : 'Read by Honey') + '</div><h1 class="guide-display" id="readerTitle">' + listenEsc(t.n) + '</h1><p class="reader-desc">' + listenEsc(t.s) + '</p>' +
+    '<div class="reader-actions"><button class="btn btn-main" type="button" onclick="playWithWords(\'' + id + '\')"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>Listen</button>' +
+    '<button class="btn" type="button" onclick="pickNext(\'' + id + '\')"><span class="material-symbols-rounded" aria-hidden="true">playlist_play</span>Play next</button></div>';
+  if (!_wordsData) host.innerHTML = head + '<p class="empty-msg">Turning to the page…</p>';
+  loadWords().then(function (d) {
+    if (_readerId !== id) return;
+    var w = d[id], intro = isIntro(w), list = song ? [] : inColl(t.c), at = list.indexOf(t), prev = list[at - 1], next = list[at + 1];
+    host.innerHTML = head + w.p.map(function (p, i) { return '<p class="reader-p' + (intro && !i ? ' reader-p--intro' : '') + '">' + listenEsc(p).replace(/ \/ /g, '<br>') + '</p>'; }).join('') +
+      (prev || next ? '<div class="reader-nav">' + (prev ? '<button type="button" onclick="openReader(\'' + prev.id + '\')"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>' + listenEsc(prev.n) + '</button>' : '<span></span>') +
+        (next ? '<button type="button" onclick="openReader(\'' + next.id + '\')">' + listenEsc(next.n) + '<span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>' : '') + '</div>' : '') +
+      '<p class="credit">' + (song ? 'The recording says each full name. Last names are left out here.' : ESV_CREDIT) + '</p>';
+  }, function () {
+    if (_readerId === id) host.innerHTML = head + '<p class="empty-msg">The words didn’t load. Check your connection, then <button class="lw-retry" style="color:inherit" type="button" onclick="readerDraw()">try again</button>.</p>';
+  });
+}
+
+/* ── Songs ── */
+function renderSongs() {
+  document.getElementById('songList').innerHTML = inColl('song').map(function (t) {
+    return '<div class="card song-card"><h3 class="song-title">' + listenEsc(t.n) + '</h3><p class="song-desc">' + listenEsc(SONG_NOTES[t.id] || t.s + '.') + ' ' + formatTime(t.d) + '</p><div class="song-acts">' +
+      '<button class="btn btn-main" type="button" data-song-play="' + t.id + '" aria-label="Play or pause ' + listenEsc(t.n) + '" onclick="togglePlay(\'' + t.id + '\')"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span><span class="song-play-t">Play</span></button>' +
+      (t.w ? '<button class="btn" type="button" onclick="openReader(\'' + t.id + '\')">Words</button>' : '') + queueBtn(t) + '</div></div>';
+  }).join('');
+}
+
+/* ── Find ── */
+var _findIndex = null, _findTimer = 0, FIND_TRIES = ['honey', 'shepherd', 'light of the world', 'bread of life', 'love one another', 'peace', 'joy'];
+function findNorm(w) { return w.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); }
+function buildFindIndex(d) {
+  _findIndex = TRACKS.filter(function (t) { return t.w; }).map(function (t) {
+    var words = d[t.id].p.join(' ').split(/\s+/).filter(function (w) { return w !== '/'; }), text = ' ', at = [], acc = 0;
+    var starts = d[t.id].t.map(function (x) { acc += x; return acc / 100; });
+    words.forEach(function (w, i) { var n = findNorm(w); if (!n) return; at.push([text.length - 1, i]); text += n + ' '; });
+    return { t: t, words: words, text: text, at: at, starts: starts };
+  });
+}
+function findRun() {
+  var raw = document.getElementById('findInput').value.trim(), out = document.getElementById('findOut');
+  document.getElementById('findTries').style.display = raw ? 'none' : '';
+  var q = raw.split(/\s+/).map(findNorm).filter(Boolean).join(' ');
+  if (q.length < 2) { out.innerHTML = ''; return; }
+  loadWords().then(function (d) {
+    if (document.getElementById('findInput').value.trim() !== raw) return;
+    if (!_findIndex) buildFindIndex(d);
+    var total = 0, shown = 0, html = '', qn = q.split(' ').length;
+    var named = TRACKS.filter(function (t) { return (' ' + t.n.split(/[\s–:-]+/).map(findNorm).join(' ') + ' ').indexOf(' ' + q) !== -1; }).slice(0, 8);
+    if (named.length) html += '<div class="card find-group">' + named.map(function (t) {
+      return '<button class="find-hit" type="button" onclick="playWithWords(\'' + t.id + '\')"><span class="material-symbols-rounded" aria-hidden="true">play_circle</span><span><b>' + listenEsc(t.n) + '</b><br>' + listenEsc(t.s) + '</span></button>';
+    }).join('') + '</div>';
+    _findIndex.forEach(function (x) {
+      var hits = '', pos = -1, j = 0;
+      while ((pos = x.text.indexOf(' ' + q, pos + 1)) !== -1) {
+        total++;
+        if (shown >= 80) continue;
+        shown++;
+        while (x.at[j][0] < pos) j++;
+        var w = x.at[j][1], a = Math.max(0, w - 7), b = Math.min(x.words.length, w + qn + 9);
+        hits += '<button class="find-hit" type="button" onclick="playAt(\'' + x.t.id + '\',' + Math.max(0, x.starts[w] - 0.3).toFixed(2) + ')"><span class="material-symbols-rounded" aria-hidden="true">play_circle</span><span>' + (a ? '… ' : '') +
+          listenEsc(x.words.slice(a, w).join(' ')) + ' <mark>' + listenEsc(x.words.slice(w, w + qn).join(' ')) + '</mark> ' + listenEsc(x.words.slice(w + qn, b).join(' ')) + (b < x.words.length ? ' …' : '') + '</span></button>';
+      }
+      if (hits) html += '<div class="card find-group"><h3 class="find-title">' + listenEsc(x.t.n) + '</h3>' + hits + '</div>';
+    });
+    out.innerHTML = (total ? '<p class="find-count">Found ' + total + (total === 1 ? ' time' : ' times') + (total > shown ? ', showing the first ' + shown : '') + '</p>' : '') +
+      (html || '<p class="empty-msg">Honey doesn’t say “' + listenEsc(raw) + '” in these recordings. Try one word on its own.</p>');
+  }, function () { out.innerHTML = '<p class="empty-msg">The words didn’t load. Check your connection and try again.</p>'; });
+}
+function findTry(q) { document.getElementById('findInput').value = q; findRun(); }
+function initFind() {
+  document.getElementById('findTries').innerHTML = FIND_TRIES.map(function (q) { return '<button class="pill" type="button" onclick="findTry(\'' + q + '\')">' + q + '</button>'; }).join('');
+  var inp = document.getElementById('findInput');
+  inp.addEventListener('input', function () { clearTimeout(_findTimer); _findTimer = setTimeout(findRun, 160); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { findRun(); inp.blur(); } });
+}
+
+/* ── Start ── */
+function initListen() {
+  var r = parseFloat(readPref('honey-listen-rate')); setRate(LISTEN_RATES.indexOf(r) !== -1 ? r : 1);
+  var q = readStore('honey_queue', []); _queue = Array.isArray(q) ? q.filter(function (id, i) { return _byId[id] && q.indexOf(id) === i; }) : [];
+  var last = readStore('honey_last', null), t = last && listenMeta(last.t), coll = readPref('honey-coll'), book = readPref('honey-book');
+  tileStrip('listenColls', COLLS, null, 'selectColl');
+  tileStrip('scriptBooks', COLLS.filter(function (c) { return c.id !== 'song'; }), null, 'selectBook');
+  renderSongs();
+  selectColl(collName(coll) ? coll : COLLS[0].id);
+  selectBook(collName(book) && book !== 'song' ? book : COLLS[0].id);
+  if (t) { _anchor = listenMeta(last.a) ? last.a : t.id; setCurrentAudio(t.id); }   // "Continue": nothing loads until play
+  window.addEventListener('pagehide', saveCurrentAudioPos);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveCurrentAudioPos(); });
+  initWords();
+}
+function init() {
+  initHeaderMenu(); initSheet(); initListen(); initFind(); initNav(); initInstall(); initRail();
+  document.addEventListener('keydown', _onKeydown);
+  applyThemeMeta(); syncMenuLabels(); registerSW();
+}
+function initHeaderMenu() { document.addEventListener('click', _onDocumentClick); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+</script>
+</body>
+</html>
