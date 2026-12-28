@@ -1,13 +1,19 @@
-// Honey: offline service worker. Precaches the page, icons and the words of every recording.
+// Honey: offline service worker. Precaches the page, the jar, the Home pictures, icons and the words of every recording.
 // Recordings (audio) are never intercepted: iOS asks for them in byte ranges, which a cache cannot answer.
 // On activate only caches named 'honey-' are deleted: every joe-ray-sites app shares this ONE origin.
 // Bump CACHE on every change to any published file (root sw.js and publish/sw.js stay identical).
-const CACHE = 'honey-v1';
+const CACHE = 'honey-v2';
 const PRECACHE = [
   "./",
   "index.html",
   "manifest.json",
   "assets/transcripts.json",
+  "assets/jar/jar.js",
+  "assets/scenes/morning.webp",
+  "assets/scenes/waters.webp",
+  "assets/scenes/heavens.webp",
+  "assets/scenes/tree.webp",
+  "assets/scenes/light.webp",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "assets/apple-touch-icon.png"
@@ -19,7 +25,7 @@ self.addEventListener('install', (e) => {
     caches.open(CACHE).then((cache) =>
       // per-URL add: a missing file skips, it does not fail the install
       Promise.all(PRECACHE.map((url) =>
-        cache.add(url).catch((err) => console.warn('[sw] precache skip', url, err))
+        cache.add(new Request(url, { cache: 'reload' })).catch((err) => console.warn('[sw] precache skip', url, err))
       ))
     )
   );
