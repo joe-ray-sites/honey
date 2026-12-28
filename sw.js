@@ -2,7 +2,7 @@
 // Recordings (audio) are never intercepted: iOS asks for them in byte ranges, which a cache cannot answer.
 // On activate only caches named 'honey-' are deleted: every joe-ray-sites app shares this ONE origin.
 // Bump CACHE on every change to any published file (root sw.js and publish/sw.js stay identical).
-const CACHE = 'honey-v2';
+const CACHE = 'honey-v3';
 const PRECACHE = [
   "./",
   "index.html",
